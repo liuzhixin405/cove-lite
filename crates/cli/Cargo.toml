@@ -1,0 +1,25 @@
+[package]
+name = "cove-lite"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Coding agent for small-context local models"
+
+[[bin]]
+name = "cove-lite"
+path = "src/main.rs"
+
+[dependencies]
+cl-budget = { path = "../budget" }
+cl-infra = { path = "../infra" }
+cl-model = { path = "../model" }
+cl-safety = { path = "../safety" }
+cl-stage = { path = "../stage" }
+cl-state = { path = "../state" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["macros", "rt", "rt-multi-thread", "signal", "sync", "time"] }
+toml = "0.8"
+
+[dev-dependencies]
+tempfile = "3"

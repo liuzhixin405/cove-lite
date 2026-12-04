@@ -1,0 +1,125 @@
+{
+  "schema_version": 1,
+  "info": {
+    "runner_version": "0.1.0",
+    "agent": "command:[\"D:\\\\github\\\\cove-lite\\\\target-eval\\\\bin5-copy\\\\cove-lite.exe\",\"run\",\"--workspace\",\"{workdir}\",\"--prompt-file\",\"{prompt_file}\",\"--data-dir\",\"{data_dir}\",\"--seed\",\"{seed}\",\"--window\",\"{window}\",\"--mode\",\"eval\",\"--non-interactive\",\"--schema\",\"flat\"]",
+    "tiers": [
+      {
+        "label": "54k",
+        "window": 55296
+      }
+    ],
+    "seeds": [
+      "1"
+    ],
+    "repeat": 1,
+    "tasks_dir": "D:\\github\\cove-lite\\eval\\tasks",
+    "repos_file": "D:\\github\\cove-lite\\eval\\repos.toml",
+    "tasks": [
+      "cove-model-next"
+    ],
+    "extra_env": [
+      "CARGO_TARGET_DIR"
+    ],
+    "agent_timeout_secs": null,
+    "check_timeout_secs": 600.0,
+    "started_at": "2026-12-04T09:46:14Z",
+    "finished_at": "2026-12-04T09:47:45Z"
+  },
+  "invalid_ratio": 1.0,
+  "void": true,
+  "records": [
+    {
+      "task": "cove-model-next",
+      "category": "feature",
+      "files_touched": 2,
+      "split": "dev",
+      "tier": "54k",
+      "window": 55296,
+      "seed": "1",
+      "repeat": 0,
+      "agent": "command:[\"D:\\\\github\\\\cove-lite\\\\target-eval\\\\bin5-copy\\\\cove-lite.exe\",\"run\",\"--workspace\",\"{workdir}\",\"--prompt-file\",\"{prompt_file}\",\"--data-dir\",\"{data_dir}\",\"--seed\",\"{seed}\",\"--window\",\"{window}\",\"--mode\",\"eval\",\"--non-interactive\",\"--schema\",\"flat\"]",
+      "verdict": "invalid",
+      "invalid_reason": "agent could not start: failed to start \"D:\\\\github\\\\cove-lite\\\\target-eval\\\\bin5-copy\\\\cove-lite.exe\" in C:\\WINDOWS\\TEMP\\cl-eval\\cove-model-next-50712-092403900-0\\wt: 拒绝访问。 (os error 5)",
+      "agent_argv": [
+        "D:\\github\\cove-lite\\target-eval\\bin5-copy\\cove-lite.exe",
+        "run",
+        "--workspace",
+        "C:\\WINDOWS\\TEMP\\cl-eval\\cove-model-next-50712-092403900-0\\wt",
+        "--prompt-file",
+        "C:\\WINDOWS\\TEMP\\cl-eval\\cove-model-next-50712-092403900-0\\prompt.md",
+        "--data-dir",
+        "C:\\WINDOWS\\TEMP\\cl-eval\\cove-model-next-50712-092403900-0\\data",
+        "--seed",
+        "1",
+        "--window",
+        "55296",
+        "--mode",
+        "eval",
+        "--non-interactive",
+        "--schema",
+        "flat"
+      ],
+      "agent_exit_code": null,
+      "agent_timed_out": false,
+      "agent_secs": null,
+      "total_secs": 91.0461724,
+      "setup": [
+        {
+          "argv": [
+            "cargo",
+            "test",
+            "--offline",
+            "--lib",
+            "--no-run"
+          ],
+          "exit_code": 0,
+          "timed_out": false,
+          "secs": 49.1169851,
+          "log": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-flat-54k-s1-rerun-model-next\\runs\\cove-model-next\\54k\\0-1\\02-setup.log",
+          "output_tail": "   Compiling cove v0.3.3 (C:\\WINDOWS\\TEMP\\cl-eval\\cove-model-next-50712-092403900-0\\wt)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 48.92s\n  Executable unittests src\\lib.rs (D:\\github\\cove-lite\\target-eval\\task-target\\debug\\deps\\cove-5afb60d09b4bb9c9.exe)\n"
+        }
+      ],
+      "judge": [],
+      "check": [],
+      "diff_file": null,
+      "diff_bytes": null,
+      "events_file": null,
+      "run_dir": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-flat-54k-s1-rerun-model-next\\runs\\cove-model-next\\54k\\0-1",
+      "worktree": "C:\\WINDOWS\\TEMP\\cl-eval\\cove-model-next-50712-092403900-0\\wt",
+      "cleanup_ok": true,
+      "cleanup_error": null,
+      "metrics": {
+        "events": null,
+        "events_parse_errors": null,
+        "model_calls": null,
+        "model_calls_by_stage": null,
+        "input_tokens": null,
+        "output_tokens": null,
+        "max_input_tokens": null,
+        "count_error": null,
+        "cache_hit_ratio": null,
+        "cache_hit_ratio_same_step": null,
+        "cache_hit_ratio_cross_stage": null,
+        "format_errors": null,
+        "stops": null,
+        "edit_exact": null,
+        "edit_whitespace": null,
+        "edit_failed": null,
+        "stale_read": null,
+        "actions": null,
+        "actions_with_notes": null,
+        "actions_with_verify": null,
+        "actions_with_finish": null,
+        "note_calls": null,
+        "step_done_calls": null,
+        "agent_outcome": null,
+        "last_stage": null,
+        "last_stop_reason": null,
+        "schema": null,
+        "checks": null,
+        "checks_passed": null
+      }
+    }
+  ]
+}

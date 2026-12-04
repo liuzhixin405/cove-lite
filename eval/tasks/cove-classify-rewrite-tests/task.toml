@@ -1,0 +1,10 @@
+id = "cove-classify-rewrite-tests"
+repo = "cove"
+commit = "d80cde88f4f1250660fbc752ae8a531f58d18463"
+category = "test"
+files_touched = 1
+split = "dev"
+setup = [["cargo", "test", "--offline", "--lib", "--no-run"]]
+check = [["cargo", "test", "--offline", "--lib", "safety::permission"]]
+judge = [["cargo", "run", "--offline", "--quiet", "--manifest-path", "eval_mutants/Cargo.toml", "--", "eval_mutants/mutants", "--", "cargo", "test", "--offline", "--lib", "safety::permission"]]
+timeout_minutes = 40

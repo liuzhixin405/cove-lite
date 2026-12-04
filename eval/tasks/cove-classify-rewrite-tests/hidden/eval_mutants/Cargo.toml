@@ -1,0 +1,10 @@
+[package]
+name = "eval_mutants"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# Standalone: never joins the workspace of the repository it is copied into.
+[workspace]
+
+[dependencies]

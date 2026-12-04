@@ -1,0 +1,120 @@
+diff --git a/src/app/mod.rs b/src/app/mod.rs
+index 8dad8ea..5398b39 100644
+--- a/src/app/mod.rs
++++ b/src/app/mod.rs
+@@ -100,6 +100,7 @@ pub async fn run(settings: Settings) -> anyhow::Result<()> {
+     crate::app::blocks::VERBOSE.store(settings.verbose, std::sync::atomic::Ordering::Relaxed);
+     let router = crate::commands::model::new_router(&settings)?;
+     crate::app::ui::set_show_reasoning(settings.show_reasoning);
++    crate::app::ui::set_live_output(settings.live_output);
+     let traced = |inner: Arc<dyn Provider>| -> Arc<dyn Provider> {
+         Arc::new(crate::app::diagnostics::Traced {
+             inner,
+diff --git a/src/app/ui.rs b/src/app/ui.rs
+index 9c7f3c1..7490c58 100644
+--- a/src/app/ui.rs
++++ b/src/app/ui.rs
+@@ -191,6 +191,14 @@ pub fn set_show_reasoning(show: bool) {
+     SHOW_REASONING.store(show, std::sync::atomic::Ordering::Relaxed);
+ }
+ 
++static LIVE_OUTPUT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
++
++/// `live_output: false` streams nothing while a command runs; the finished summary
++/// prints a short tail instead (more lines and stderr when it failed).
++pub fn set_live_output(live: bool) {
++    LIVE_OUTPUT.store(live, std::sync::atomic::Ordering::Relaxed);
++}
++
+ pub async fn consume_events(
+     mut receiver: tokio::sync::mpsc::Receiver<AgentEvent>,
+     cancel: CancellationToken,
+@@ -380,6 +388,10 @@ async fn rich_events(mut receiver: tokio::sync::mpsc::Receiver<AgentEvent>) -> s
+                 streamed = false;
+             }
+             AgentEvent::Output { line, stderr } => {
++                if !LIVE_OUTPUT.load(std::sync::atomic::Ordering::Relaxed) {
++                    // Quiet: the finished summary prints a short tail instead.
++                    continue;
++                }
+                 streamed = true;
+                 let mut out = String::new();
+                 if let Some((_, title, shown)) = running.last_mut()
+diff --git a/src/commands/model.rs b/src/commands/model.rs
+index 7d9cb8a..42bf161 100644
+--- a/src/commands/model.rs
++++ b/src/commands/model.rs
+@@ -309,6 +309,7 @@ impl Application {
+         self.agent.set_context_tokens(next.context_tokens)?;
+         self.agent.set_instructions(next.instructions.clone());
+         crate::app::ui::set_show_reasoning(next.show_reasoning);
++        crate::app::ui::set_live_output(next.live_output);
+         current.budget = budget;
+         current.file = next.file;
+         current.config_path = next.config_path;
+@@ -323,6 +324,7 @@ impl Application {
+         current.thinking = next.thinking;
+         current.effort = next.effort;
+         current.show_reasoning = next.show_reasoning;
++        current.live_output = next.live_output;
+         current.instructions = next.instructions;
+         current.context_window = next.context_window;
+         current.context_tokens = next.context_tokens;
+diff --git a/src/config/mod.rs b/src/config/mod.rs
+index 7891fe9..038f304 100644
+--- a/src/config/mod.rs
++++ b/src/config/mod.rs
+@@ -394,6 +394,7 @@ struct Profile {
+     thinking: Option<String>,
+     effort: Option<String>,
+     show_reasoning: Option<bool>,
++    live_output: Option<bool>,
+ }
+ 
+ impl Profile {
+@@ -419,6 +420,7 @@ impl Profile {
+             thinking: self.thinking.or(base.thinking),
+             effort: self.effort.or(base.effort),
+             show_reasoning: self.show_reasoning.or(base.show_reasoning),
++            live_output: self.live_output.or(base.live_output),
+         }
+     }
+ }
+@@ -442,6 +444,7 @@ const PROFILE_KEYS: &[&str] = &[
+     "thinking",
+     "effort",
+     "show_reasoning",
++    "live_output",
+     "debug",
+     "verbose",
+ ];
+@@ -717,6 +720,9 @@ pub struct Settings {
+     pub effort: Option<String>,
+     /// Print reasoning text live instead of hiding it.
+     pub show_reasoning: bool,
++    /// Stream command output live in the console (default true); false shows only the
++    /// finished summary with a short tail.
++    pub live_output: bool,
+     /// The command line this run started with, for reloading after live changes.
+     pub cli: Cli,
+     pub instructions: Option<String>,
+@@ -1087,6 +1093,7 @@ impl Settings {
+             thinking,
+             effort,
+             show_reasoning: config.show_reasoning.unwrap_or(false),
++            live_output: config.live_output.unwrap_or(true),
+             cli: original,
+             instructions,
+             cwd,
+diff --git a/src/config/trust.rs b/src/config/trust.rs
+index 153bfaa..73a2f8c 100644
+--- a/src/config/trust.rs
++++ b/src/config/trust.rs
+@@ -184,6 +184,7 @@ fn classify(key: &str, value: &Value, root: &Map<String, Value>) -> Class {
+         | "thinking"
+         | "effort"
+         | "show_reasoning"
++        | "live_output"
+         | "disabled_skills"
+         | "done_self_review"
+         | "done_check"

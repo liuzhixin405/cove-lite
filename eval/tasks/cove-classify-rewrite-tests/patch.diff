@@ -1,0 +1,49 @@
+diff --git a/src/safety/permission/classify.rs b/src/safety/permission/classify.rs
+index 8d5ca6b..a22c9e1 100644
+--- a/src/safety/permission/classify.rs
++++ b/src/safety/permission/classify.rs
+@@ -1102,4 +1102,44 @@ mod tests {
+         );
+         assert!(line_group("npm install -g x", Dialect::Posix).is_none());
+     }
++
++    #[test]
++    fn formatters_and_autofixers_may_rewrite_sources() {
++        let rewrites = |command: &str| may_rewrite_sources(command, Dialect::Posix);
++        for command in [
++            "cargo fmt",
++            "cargo fmt --all",
++            "cargo fix --allow-dirty",
++            "cargo clippy --fix",
++            "cargo clippy --fix --allow-dirty -- -D warnings",
++            "go fmt ./...",
++            "go fix ./...",
++            "gofmt -w main.go",
++            "gofmt -l -w=true .",
++            "shfmt -w build.sh",
++            "rustfmt src/main.rs",
++            "rustfmt --edition 2024 src/lib.rs",
++            "cargo test && cargo fmt",
++            "timeout 60 cargo fmt",
++        ] {
++            assert!(rewrites(command), "{command}");
++        }
++        for command in [
++            "cargo test",
++            "cargo build --release",
++            "cargo clippy --all-targets",
++            "cargo fmt-check",
++            "go vet ./...",
++            "go test ./...",
++            "gofmt -l .",
++            "shfmt -d build.sh",
++            "rustfmt --check src/main.rs",
++            "rustfmt --emit stdout src/main.rs",
++            "rustfmt --emit=stdout src/main.rs",
++            "ls -la",
++            "",
++        ] {
++            assert!(!rewrites(command), "{command}");
++        }
++    }
+ }

@@ -1,0 +1,9 @@
+# cargo fmt is no longer seen as rewriting sources
+file: src/safety/permission/classify.rs
+@@ find
+                matches!(sub, "fmt" | "fix")
+                    || (sub == "clippy"
+@@ replace
+                matches!(sub, "fix")
+                    || (sub == "clippy"
+@@ end

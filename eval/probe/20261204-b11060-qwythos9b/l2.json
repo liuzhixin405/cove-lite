@@ -1,0 +1,157 @@
+{
+ "apply_template_default": {
+  "request_keys": [
+   "messages"
+  ],
+  "status": 200,
+  "response_keys": [
+   "prompt"
+  ],
+  "prompt_tail": "ata_dir: PathBuf,\n9: }\n\nInstruction: add the field now and verify with a build.<|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ "apply_template_nothink": {
+  "status": 200,
+  "prompt_tail": "thBuf,\n9: }\n\nInstruction: add the field now and verify with a build.<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+  "differs_from_default": true
+ },
+ "apply_template_tools": {
+  "status": 200,
+  "accepted_tools": true,
+  "prompt_len_chars": 8180,
+  "body_if_error": null
+ },
+ "tokenize_shapes": {
+  "plain": {
+   "request": {
+    "content": "<|im_start|>user\nhello \"world\" C:\\path\\x<|im_end|>",
+    "add_special": false,
+    "parse_special": true,
+    "with_pieces": false
+   },
+   "status": 200,
+   "n_tokens": 12,
+   "first_items": [
+    248045,
+    846,
+    198,
+    14556
+   ],
+   "response_keys": [
+    "tokens"
+   ]
+  },
+  "with_pieces": {
+   "request": {
+    "content": "<|im_start|>user\nhello \"world\" C:\\path\\x<|im_end|>",
+    "add_special": false,
+    "parse_special": true,
+    "with_pieces": true
+   },
+   "status": 200,
+   "n_tokens": 12,
+   "first_items": [
+    {
+     "id": 248045,
+     "piece": "<|im_start|>"
+    },
+    {
+     "id": 846,
+     "piece": "user"
+    },
+    {
+     "id": 198,
+     "piece": "\n"
+    },
+    {
+     "id": 14556,
+     "piece": "hello"
+    }
+   ],
+   "response_keys": [
+    "tokens"
+   ]
+  },
+  "add_special": {
+   "request": {
+    "content": "<|im_start|>user\nhello \"world\" C:\\path\\x<|im_end|>",
+    "add_special": true,
+    "parse_special": true,
+    "with_pieces": false
+   },
+   "status": 200,
+   "n_tokens": 12,
+   "first_items": [
+    248045,
+    846,
+    198,
+    14556
+   ],
+   "response_keys": [
+    "tokens"
+   ]
+  },
+  "no_parse_special": {
+   "request": {
+    "content": "<|im_start|>user\nhello \"world\" C:\\path\\x<|im_end|>",
+    "add_special": false,
+    "parse_special": false,
+    "with_pieces": false
+   },
+   "status": 200,
+   "n_tokens": 22,
+   "first_items": [
+    27,
+    91,
+    316,
+    4747
+   ],
+   "response_keys": [
+    "tokens"
+   ]
+  }
+ },
+ "detokenize": {
+  "status": 200,
+  "body": {
+   "content": "<|im_start|>user\nhello"
+  }
+ },
+ "count_compare": [
+  {
+   "label": "thinking_default",
+   "local_tokenize": 784,
+   "local_tokenize_add_special": 784,
+   "usage_prompt_tokens": 784,
+   "timings_prompt_plus_cache": 784,
+   "status": 200,
+   "error_body": null
+  },
+  {
+   "label": "nothink",
+   "local_tokenize": 786,
+   "local_tokenize_add_special": 786,
+   "usage_prompt_tokens": 786,
+   "timings_prompt_plus_cache": 786,
+   "status": 200,
+   "error_body": null
+  },
+  {
+   "label": "nothink+json_schema",
+   "local_tokenize": 786,
+   "local_tokenize_add_special": 786,
+   "usage_prompt_tokens": 786,
+   "timings_prompt_plus_cache": 786,
+   "status": 200,
+   "error_body": null
+  },
+  {
+   "label": "nothink+tools",
+   "local_tokenize": 2389,
+   "local_tokenize_add_special": 2389,
+   "usage_prompt_tokens": 2389,
+   "timings_prompt_plus_cache": 2389,
+   "status": 200,
+   "error_body": null
+  }
+ ]
+}

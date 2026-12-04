@@ -1,0 +1,20 @@
+[package]
+name = "cl-eval"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Evaluation runner (0007)"
+
+[lib]
+name = "cl_eval"
+path = "src/lib.rs"
+
+[[bin]]
+name = "cl-eval"
+path = "src/main.rs"
+
+[dependencies]
+cl-state = { path = "../state" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.8"

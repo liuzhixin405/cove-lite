@@ -1,0 +1,3 @@
+# Task `repo` aliases -> local repository paths (forward slashes).
+[repos]
+cove = "D:/github/cove"

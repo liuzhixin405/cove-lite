@@ -1,0 +1,7 @@
+# go vet (read-only) is treated as rewriting sources
+file: src/safety/permission/classify.rs
+@@ find
+            "go" => matches!(sub, "fmt" | "fix"),
+@@ replace
+            "go" => matches!(sub, "fmt" | "fix" | "vet"),
+@@ end

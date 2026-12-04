@@ -1,0 +1,10 @@
+id = "cove-live-output"
+repo = "cove"
+commit = "1a8a35a5fdc562c367f88fa128b41b75fb4e2e48"
+category = "feature"
+files_touched = 5
+split = "holdout"
+setup = [["cargo", "test", "--offline", "--lib", "--no-run"]]
+check = [["cargo", "build", "--offline"], ["cargo", "test", "--offline", "--lib", "config::"]]
+judge = [["cargo", "test", "--offline", "--test", "hidden_live_output"]]
+timeout_minutes = 40

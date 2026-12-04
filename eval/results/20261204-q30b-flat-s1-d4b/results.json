@@ -1,0 +1,310 @@
+{
+  "schema_version": 1,
+  "info": {
+    "runner_version": "0.1.0",
+    "agent": "command:[\"D:\\\\github\\\\cove-lite\\\\target-eval\\\\bin7\\\\cove-lite.exe\",\"run\",\"--workspace\",\"{workdir}\",\"--prompt-file\",\"{prompt_file}\",\"--data-dir\",\"{data_dir}\",\"--seed\",\"{seed}\",\"--window\",\"{window}\",\"--mode\",\"eval\",\"--non-interactive\",\"--schema\",\"flat\"]",
+    "tiers": [
+      {
+        "label": "32k",
+        "window": 32768
+      }
+    ],
+    "seeds": [
+      "1"
+    ],
+    "repeat": 1,
+    "tasks_dir": "D:\\github\\cove-lite\\eval\\tasks",
+    "repos_file": "D:\\github\\cove-lite\\eval\\repos.toml",
+    "tasks": [
+      "cove-classify-rewrite-tests",
+      "cove-critical-paths",
+      "cove-live-output",
+      "cove-model-next",
+      "cove-trust-turn-minutes"
+    ],
+    "extra_env": [
+      "CARGO_TARGET_DIR"
+    ],
+    "agent_timeout_secs": null,
+    "check_timeout_secs": 600.0,
+    "started_at": "2026-12-04T12:19:01Z",
+    "finished_at": "2026-12-04T12:42:37Z"
+  },
+  "invalid_ratio": 0.0,
+  "void": false,
+  "records": [
+    {
+      "task": "cove-classify-rewrite-tests",
+      "category": "test",
+      "files_touched": 1,
+      "split": "dev",
+      "tier": "32k",
+      "window": 32768,
+      "seed": "1",
+      "repeat": 0,
+      "agent": "command:[\"D:\\\\github\\\\cove-lite\\\\target-eval\\\\bin7\\\\cove-lite.exe\",\"run\",\"--workspace\",\"{workdir}\",\"--prompt-file\",\"{prompt_file}\",\"--data-dir\",\"{data_dir}\",\"--seed\",\"{seed}\",\"--window\",\"{window}\",\"--mode\",\"eval\",\"--non-interactive\",\"--schema\",\"flat\"]",
+      "verdict": "fail",
+      "invalid_reason": null,
+      "agent_argv": [
+        "D:\\github\\cove-lite\\target-eval\\bin7\\cove-lite.exe",
+        "run",
+        "--workspace",
+        "C:\\WINDOWS\\TEMP\\cl-eval\\cove-classify-rewrite-tests-48960-673285800-0\\wt",
+        "--prompt-file",
+        "C:\\WINDOWS\\TEMP\\cl-eval\\cove-classify-rewrite-tests-48960-673285800-0\\prompt.md",
+        "--data-dir",
+        "C:\\WINDOWS\\TEMP\\cl-eval\\cove-classify-rewrite-tests-48960-673285800-0\\data",
+        "--seed",
+        "1",
+        "--window",
+        "32768",
+        "--mode",
+        "eval",
+        "--non-interactive",
+        "--schema",
+        "flat"
+      ],
+      "agent_exit_code": 3,
+      "agent_timed_out": false,
+      "agent_secs": 491.576611,
+      "total_secs": 612.426931,
+      "setup": [
+        {
+          "argv": [
+            "cargo",
+            "test",
+            "--offline",
+            "--lib",
+            "--no-run"
+          ],
+          "exit_code": 0,
+          "timed_out": false,
+          "secs": 53.4644438,
+          "log": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-flat-s1-d4b\\runs\\cove-classify-rewrite-tests\\32k\\0-1\\02-setup.log",
+          "output_tail": "   Compiling cove v0.3.3 (C:\\WINDOWS\\TEMP\\cl-eval\\cove-classify-rewrite-tests-48960-673285800-0\\wt)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 53.21s\n  Executable unittests src\\lib.rs (D:\\github\\cove-lite\\target-eval\\task-target\\debug\\deps\\cove-5afb60d09b4bb9c9.exe)\n"
+        }
+      ],
+      "judge": [
+        {
+          "argv": [
+            "cargo",
+            "run",
+            "--offline",
+            "--quiet",
+            "--manifest-path",
+            "eval_mutants/Cargo.toml",
+            "--",
+            "eval_mutants/mutants",
+            "--",
+            "cargo",
+            "test",
+            "--offline",
+            "--lib",
+            "safety::permission"
+          ],
+          "exit_code": 1,
+          "timed_out": false,
+          "secs": 39.5179822,
+          "log": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-flat-s1-d4b\\runs\\cove-classify-rewrite-tests\\32k\\0-1\\05-judge.log",
+          "output_tail": "eval_mutants: baseline: cargo test --offline --lib safety::permission\neval_mutants: FAIL: baseline: test command failed without a test failure (compile error?):\n     |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ cannot apply unary operator `!`\n\nerror[E0061]: this function takes 0 arguments but 2 arguments were supplied\n    --> src\\safety\\permission\\classify.rs:1141:22\n     |\n1141 |             assert!(!may_rewrite_sources(command, Dialect::Posix), \"should not rewrite sources: {command}\");\n     |                      ^^^^^^^^^^^^^^^^^^^ -------  -------------- unexpected argument #2 of type `permission::shell::Dialect`\n     |                                          |\n     |                                          unexpected argument #1 of type `&str`\n     |\nnote: function defined here\n    --> src\\safety\\permission\\classify.rs:1107:8\n     |\n1107 |     fn may_rewrite_sources() {\n     |        ^^^^^^^^^^^^^^^^^^^\nhelp: remove the extra arguments\n     |\n1141 -             assert!(!may_rewrite_sources(command, Dialect::Posix), \"should not rewrite sources: {command}\");\n1141 +             assert!(!may_rewrite_sources(), \"should not rewrite sources: {command}\");\n     |\n\nerror[E0600]: cannot apply unary operator `!` to type `()`\n    --> src\\safety\\permission\\classify.rs:1141:21\n     |\n1141 |             assert!(!may_rewrite_sources(command, Dialect::Posix), \"should not rewrite sources: {command}\");\n     |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ cannot apply unary operator `!`\n\nSome errors have detailed explanations: E0061, E0600.\nFor more information about an error, try `rustc --explain E0061`.\nerror: could not compile `cove` (lib test) due to 4 previous errors\n"
+        }
+      ],
+      "check": [
+        {
+          "argv": [
+            "cargo",
+            "test",
+            "--offline",
+            "--lib",
+            "safety::permission"
+          ],
+          "exit_code": 101,
+          "timed_out": false,
+          "secs": 24.1180107,
+          "log": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-flat-s1-d4b\\runs\\cove-classify-rewrite-tests\\32k\\0-1\\06-check.log",
+          "output_tail": "ources(command, Dialect::Posix), \"should rewrite sources: {command}\");\n1124 +             assert!(may_rewrite_sources(), \"should rewrite sources: {command}\");\n     |\n\nerror[E0600]: cannot apply unary operator `!` to type `()`\n    --> src\\safety\\permission\\classify.rs:1124:13\n     |\n1124 |             assert!(may_rewrite_sources(command, Dialect::Posix), \"should rewrite sources: {command}\");\n     |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ cannot apply unary operator `!`\n\nerror[E0061]: this function takes 0 arguments but 2 arguments were supplied\n    --> src\\safety\\permission\\classify.rs:1141:22\n     |\n1141 |             assert!(!may_rewrite_sources(command, Dialect::Posix), \"should not rewrite sources: {command}\");\n     |                      ^^^^^^^^^^^^^^^^^^^ -------  -------------- unexpected argument #2 of type `permission::shell::Dialect`\n     |                                          |\n     |                                          unexpected argument #1 of type `&str`\n     |\nnote: function defined here\n    --> src\\safety\\permission\\classify.rs:1107:8\n     |\n1107 |     fn may_rewrite_sources() {\n     |        ^^^^^^^^^^^^^^^^^^^\nhelp: remove the extra arguments\n     |\n1141 -             assert!(!may_rewrite_sources(command, Dialect::Posix), \"should not rewrite sources: {command}\");\n1141 +             assert!(!may_rewrite_sources(), \"should not rewrite sources: {command}\");\n     |\n\nerror[E0600]: cannot apply unary operator `!` to type `()`\n    --> src\\safety\\permission\\classify.rs:1141:21\n     |\n1141 |             assert!(!may_rewrite_sources(command, Dialect::Posix), \"should not rewrite sources: {command}\");\n     |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ cannot apply unary operator `!`\n\nSome errors have detailed explanations: E0061, E0600.\nFor more information about an error, try `rustc --explain E0061`.\nerror: could not compile `cove` (lib test) due to 4 previous errors\n"
+        }
+      ],
+      "diff_file": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-flat-s1-d4b\\runs\\cove-classify-rewrite-tests\\32k\\0-1\\agent.diff",
+      "diff_bytes": 1561,
+      "events_file": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-flat-s1-d4b\\runs\\cove-classify-rewrite-tests\\32k\\0-1\\events.jsonl",
+      "run_dir": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-flat-s1-d4b\\runs\\cove-classify-rewrite-tests\\32k\\0-1",
+      "worktree": "C:\\WINDOWS\\TEMP\\cl-eval\\cove-classify-rewrite-tests-48960-673285800-0\\wt",
+      "cleanup_ok": true,
+      "cleanup_error": null,
+      "metrics": {
+        "events": 79,
+        "events_parse_errors": 0,
+        "model_calls": 19,
+        "model_calls_by_stage": {
+          "execute": 11,
+          "locate": 8
+        },
+        "input_tokens": 103415,
+        "output_tokens": 3022,
+        "max_input_tokens": 7370,
+        "count_error": {
+          "n": 19,
+          "min": 1.0,
+          "median": 1.0,
+          "max": 1.0
+        },
+        "cache_hit_ratio": 0.8037035246337572,
+        "cache_hit_ratio_same_step": 0.8594483172952424,
+        "cache_hit_ratio_cross_stage": 0.02329241422725842,
+        "format_errors": 0,
+        "stops": {
+          "k_fix": 1
+        },
+        "edit_exact": 2,
+        "edit_whitespace": 0,
+        "edit_failed": 0,
+        "stale_read": 0,
+        "actions": 19,
+        "actions_with_notes": 2,
+        "actions_with_verify": 4,
+        "actions_with_finish": 0,
+        "note_calls": 0,
+        "step_done_calls": 1,
+        "agent_outcome": "stopped",
+        "last_stage": "stopped",
+        "last_stop_reason": "k_fix",
+        "schema": "flat",
+        "checks": 3,
+        "checks_passed": 0
+      }
+    },
+    {
+      "task": "cove-critical-paths",
+      "category": "bugfix",
+      "files_touched": 2,
+      "split": "holdout",
+      "tier": "32k",
+      "window": 32768,
+      "seed": "1",
+      "repeat": 0,
+      "agent": "command:[\"D:\\\\github\\\\cove-lite\\\\target-eval\\\\bin7\\\\cove-lite.exe\",\"run\",\"--workspace\",\"{workdir}\",\"--prompt-file\",\"{prompt_file}\",\"--data-dir\",\"{data_dir}\",\"--seed\",\"{seed}\",\"--window\",\"{window}\",\"--mode\",\"eval\",\"--non-interactive\",\"--schema\",\"flat\"]",
+      "verdict": "fail",
+      "invalid_reason": null,
+      "agent_argv": [
+        "D:\\github\\cove-lite\\target-eval\\bin7\\cove-lite.exe",
+        "run",
+        "--workspace",
+        "C:\\WINDOWS\\TEMP\\cl-eval\\cove-critical-paths-48960-114440400-2\\wt",
+        "--prompt-file",
+        "C:\\WINDOWS\\TEMP\\cl-eval\\cove-critical-paths-48960-114440400-2\\prompt.md",
+        "--data-dir",
+        "C:\\WINDOWS\\TEMP\\cl-eval\\cove-critical-paths-48960-114440400-2\\data",
+        "--seed",
+        "1",
+        "--window",
+        "32768",
+        "--mode",
+        "eval",
+        "--non-interactive",
+        "--schema",
+        "flat"
+      ],
+      "agent_exit_code": 3,
+      "agent_timed_out": false,
+      "agent_secs": 699.1900735,
+      "total_secs": 802.9042732,
+      "setup": [
+        {
+          "argv": [
+            "cargo",
+            "test",
+            "--offline",
+            "--lib",
+            "--no-run"
+          ],
+          "exit_code": 0,
+          "timed_out": false,
+          "secs": 90.1699062,
+          "log": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-flat-s1-d4b\\runs\\cove-critical-paths\\32k\\0-1\\02-setup.log",
+          "output_tail": "   Compiling cove v0.3.3 (C:\\WINDOWS\\TEMP\\cl-eval\\cove-critical-paths-48960-114440400-2\\wt)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 29s\n  Executable unittests src\\lib.rs (D:\\github\\cove-lite\\target-eval\\task-target\\debug\\deps\\cove-5afb60d09b4bb9c9.exe)\n"
+        }
+      ],
+      "judge": [
+        {
+          "argv": [
+            "cargo",
+            "test",
+            "--offline",
+            "--test",
+            "hidden_critical_paths"
+          ],
+          "exit_code": 101,
+          "timed_out": false,
+          "secs": 6.9027553,
+          "log": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-flat-s1-d4b\\runs\\cove-critical-paths\\32k\\0-1\\05-judge.log",
+          "output_tail": "   Compiling cove v0.3.3 (C:\\WINDOWS\\TEMP\\cl-eval\\cove-critical-paths-48960-114440400-2\\wt)\nerror: character literal may only contain one codepoint\n   --> src\\safety\\permission\\safety.rs:610:41\n    |\n610 |     let is_unc_path = (path.starts_with('\\\\\\\\') || path.starts_with('\\\\/'))\n    |                                         ^^^^^^\n    |\nhelp: if you meant to write a string literal, use double quotes\n    |\n610 -     let is_unc_path = (path.starts_with('\\\\\\\\') || path.starts_with('\\\\/'))\n610 +     let is_unc_path = (path.starts_with(\"\\\\\\\\\") || path.starts_with('\\\\/'))\n    |\n\nerror[E0762]: unterminated character literal\n   --> src\\safety\\permission\\safety.rs:610:69\n    |\n610 |     let is_unc_path = (path.starts_with('\\\\\\\\') || path.starts_with('\\\\/'))\n    |                                                                     ^^^\n\nFor more information about this error, try `rustc --explain E0762`.\nerror: could not compile `cove` (lib) due to 2 previous errors\n"
+        }
+      ],
+      "check": [
+        {
+          "argv": [
+            "cargo",
+            "test",
+            "--offline",
+            "--lib",
+            "safety::permission"
+          ],
+          "exit_code": 101,
+          "timed_out": false,
+          "secs": 3.3161479,
+          "log": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-flat-s1-d4b\\runs\\cove-critical-paths\\32k\\0-1\\06-check.log",
+          "output_tail": "   Compiling cove v0.3.3 (C:\\WINDOWS\\TEMP\\cl-eval\\cove-critical-paths-48960-114440400-2\\wt)\nerror: character literal may only contain one codepoint\n   --> src\\safety\\permission\\safety.rs:610:41\n    |\n610 |     let is_unc_path = (path.starts_with('\\\\\\\\') || path.starts_with('\\\\/'))\n    |                                         ^^^^^^\n    |\nhelp: if you meant to write a string literal, use double quotes\n    |\n610 -     let is_unc_path = (path.starts_with('\\\\\\\\') || path.starts_with('\\\\/'))\n610 +     let is_unc_path = (path.starts_with(\"\\\\\\\\\") || path.starts_with('\\\\/'))\n    |\n\nerror[E0762]: unterminated character literal\n   --> src\\safety\\permission\\safety.rs:610:69\n    |\n610 |     let is_unc_path = (path.starts_with('\\\\\\\\') || path.starts_with('\\\\/'))\n    |                                                                     ^^^\n\nFor more information about this error, try `rustc --explain E0762`.\nerror: could not compile `cove` (lib test) due to 2 previous errors\n"
+        }
+      ],
+      "diff_file": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-flat-s1-d4b\\runs\\cove-critical-paths\\32k\\0-1\\agent.diff",
+      "diff_bytes": 833,
+      "events_file": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-flat-s1-d4b\\runs\\cove-critical-paths\\32k\\0-1\\events.jsonl",
+      "run_dir": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-flat-s1-d4b\\runs\\cove-critical-paths\\32k\\0-1",
+      "worktree": "C:\\WINDOWS\\TEMP\\cl-eval\\cove-critical-paths-48960-114440400-2\\wt",
+      "cleanup_ok": true,
+      "cleanup_error": null,
+      "metrics": {
+        "events": 104,
+        "events_parse_errors": 0,
+        "model_calls": 28,
+        "model_calls_by_stage": {
+          "execute": 16,
+          "locate": 12
+        },
+        "input_tokens": 198985,
+        "output_tokens": 3336,
+        "max_input_tokens": 9332,
+        "count_error": {
+          "n": 28,
+          "min": 1.0,
+          "median": 1.0,
+          "max": 1.0
+        },
+        "cache_hit_ratio": 0.755453928688092,
+        "cache_hit_ratio_same_step": 0.7867437121168465,
+        "cache_hit_ratio_cross_stage": 0.01729780271154745,
+        "format_errors": 0,
+        "stops": {
+          "action_limit": 1
+        },
+        "edit_exact": 1,
+        "edit_whitespace": 0,
+        "edit_failed": 4,
+        "stale_read": 0,
+        "actions": 28,
+        "actions_with_notes": 4,
+        "actions_with_verify": 5,
+        "actions_with_finish": 0,
+        "note_calls": 0,
+        "step_done_calls": 0,
+        "agent_outcome": "stopped",
+        "last_stage": "stopped",
+        "last_stop_reason": "action_limit",
+        "schema": "flat",
+        "checks": 1,
+        "checks_passed": 0
+      }
+    }
+  ]
+}

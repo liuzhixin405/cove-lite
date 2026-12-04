@@ -1,0 +1,248 @@
+[
+ {
+  "status": 200,
+  "elapsed_s": 9.72,
+  "error": null,
+  "finish_reason": "stop",
+  "content": "edit {\n  \"path\": \"crates/cove-core/src/config.rs\",\n  \"search\": \"pub struct Config {\\n    pub name: String,\\n    pub base_url: String,\\n    pub data_dir: PathBuf,\\n}\",\n  \"replace\": \"pub struct Config {\\n    pub name: String,\\n    pub base_url: String,\\n    pub data_dir: PathBuf,\\n    pub timeout: Option<u64>,\\n}\"\n}",
+  "reasoning_len": 0,
+  "reasoning_head": null,
+  "think_tag_in_content": false,
+  "tool_calls": null,
+  "timings": {
+   "cache_n": 449,
+   "prompt_n": 271,
+   "prompt_ms": 819.694,
+   "prompt_per_second": 330.6111792937365,
+   "predicted_n": 99,
+   "predicted_ms": 4129.636,
+   "predicted_per_second": 23.730905096720388,
+   "prompt_tokens": 720,
+   "completion_tokens": 99,
+   "cached_tokens": 449
+  },
+  "json_ok": false,
+  "json_error": "Expecting value: line 1 column 1 (char 0)",
+  "label": "default (thinking on), no schema",
+  "request_extra": {}
+ },
+ {
+  "status": 200,
+  "elapsed_s": 4.31,
+  "error": null,
+  "finish_reason": "stop",
+  "content": "edit {\n  \"path\": \"crates/cove-core/src/config.rs\",\n  \"search\": \"pub struct Config {\\n    pub name: String,\\n    pub base_url: String,\\n    pub data_dir: PathBuf,\\n}\",\n  \"replace\": \"pub struct Config {\\n    pub name: String,\\n    pub base_url: String,\\n    pub data_dir: PathBuf,\\n    pub timeout: Option<u64>,\\n}\"\n}",
+  "reasoning_len": 0,
+  "reasoning_head": null,
+  "think_tag_in_content": false,
+  "tool_calls": null,
+  "timings": {
+   "cache_n": 719,
+   "prompt_n": 1,
+   "prompt_ms": 48.883,
+   "prompt_per_second": 20.4570095943375,
+   "predicted_n": 99,
+   "predicted_ms": 4261.166,
+   "predicted_per_second": 22.99839996845934,
+   "prompt_tokens": 720,
+   "completion_tokens": 99,
+   "cached_tokens": 719
+  },
+  "json_ok": false,
+  "json_error": "Expecting value: line 1 column 1 (char 0)",
+  "label": "enable_thinking=false, no schema",
+  "request_extra": {
+   "chat_template_kwargs": {
+    "enable_thinking": false
+   }
+  }
+ },
+ {
+  "status": 200,
+  "elapsed_s": 5.0,
+  "error": null,
+  "finish_reason": "stop",
+  "content": "{\n  \"action\": \"edit\",\n  \"path\": \"crates/cove-core/src/config.rs\",\n  \"search\": \"pub struct Config {\\n    pub name: String,\\n    pub base_url: String,\\n    pub data_dir: PathBuf,\\n}\",\n  \"replace\": \"pub struct Config {\\n    pub name: String,\\n    pub base_url: String,\\n    pub data_dir: PathBuf,\\n    pub timeout: Option<u64>,\\n}\"\n}",
+  "reasoning_len": 0,
+  "reasoning_head": null,
+  "think_tag_in_content": false,
+  "tool_calls": null,
+  "timings": {
+   "cache_n": 719,
+   "prompt_n": 1,
+   "prompt_ms": 73.856,
+   "prompt_per_second": 13.53986135181976,
+   "predicted_n": 105,
+   "predicted_ms": 4900.02,
+   "predicted_per_second": 21.22440316570136,
+   "prompt_tokens": 720,
+   "completion_tokens": 105,
+   "cached_tokens": 719
+  },
+  "json_ok": true,
+  "validation_errors": [],
+  "schema_valid": true,
+  "label": "json_schema + thinking on",
+  "request_extra": {
+   "response_format": "flat execute schema"
+  }
+ },
+ {
+  "status": 200,
+  "elapsed_s": 4.98,
+  "error": null,
+  "finish_reason": "stop",
+  "content": "{\n  \"action\": \"edit\",\n  \"path\": \"crates/cove-core/src/config.rs\",\n  \"search\": \"pub struct Config {\\n    pub name: String,\\n    pub base_url: String,\\n    pub data_dir: PathBuf,\\n}\",\n  \"replace\": \"pub struct Config {\\n    pub name: String,\\n    pub base_url: String,\\n    pub data_dir: PathBuf,\\n    pub timeout: Option<u64>,\\n}\"\n}",
+  "reasoning_len": 0,
+  "reasoning_head": null,
+  "think_tag_in_content": false,
+  "tool_calls": null,
+  "timings": {
+   "cache_n": 719,
+   "prompt_n": 1,
+   "prompt_ms": 69.651,
+   "prompt_per_second": 14.357295659789523,
+   "predicted_n": 105,
+   "predicted_ms": 4908.662,
+   "predicted_per_second": 21.18703630439415,
+   "prompt_tokens": 720,
+   "completion_tokens": 105,
+   "cached_tokens": 719
+  },
+  "json_ok": true,
+  "validation_errors": [],
+  "schema_valid": true,
+  "label": "json_schema + enable_thinking=false",
+  "request_extra": {
+   "response_format": "flat execute schema",
+   "chat_template_kwargs": {
+    "enable_thinking": false
+   }
+  }
+ },
+ {
+  "status": 200,
+  "elapsed_s": 4.09,
+  "error": null,
+  "finish_reason": "stop",
+  "content": "edit {\n  \"path\": \"crates/cove-core/src/config.rs\",\n  \"search\": \"pub struct Config {\\n    pub name: String,\\n    pub base_url: String,\\n    pub data_dir: PathBuf,\\n}\",\n  \"replace\": \"pub struct Config {\\n    pub name: String,\\n    pub base_url: String,\\n    pub data_dir: PathBuf,\\n    pub timeout: Option<u64>,\\n}\"\n}",
+  "reasoning_len": 0,
+  "reasoning_head": null,
+  "think_tag_in_content": false,
+  "tool_calls": null,
+  "timings": {
+   "cache_n": 719,
+   "prompt_n": 1,
+   "prompt_ms": 45.155,
+   "prompt_per_second": 22.14594175617318,
+   "predicted_n": 99,
+   "predicted_ms": 4037.991,
+   "predicted_per_second": 24.269494409472433,
+   "prompt_tokens": 720,
+   "completion_tokens": 99,
+   "cached_tokens": 719
+  },
+  "json_ok": false,
+  "json_error": "Expecting value: line 1 column 1 (char 0)",
+  "label": "reasoning_format=none, thinking on, no schema",
+  "request_extra": {
+   "reasoning_format": "none"
+  }
+ },
+ {
+  "status": 200,
+  "elapsed_s": 4.58,
+  "error": null,
+  "finish_reason": "stop",
+  "content": "{\n  \"action\": \"edit\",\n  \"path\": \"crates/cove-core/src/config.rs\",\n  \"search\": \"pub struct Config {\\n    pub name: String,\\n    pub base_url: String,\\n    pub data_dir: PathBuf,\\n}\",\n  \"replace\": \"pub struct Config {\\n    pub name: String,\\n    pub base_url: String,\\n    pub data_dir: PathBuf,\\n    pub timeout: Option<u64>,\\n}\"\n}",
+  "reasoning_len": 0,
+  "reasoning_head": null,
+  "think_tag_in_content": false,
+  "tool_calls": null,
+  "timings": {
+   "cache_n": 719,
+   "prompt_n": 1,
+   "prompt_ms": 70.716,
+   "prompt_per_second": 14.141071327563777,
+   "predicted_n": 105,
+   "predicted_ms": 4500.611,
+   "predicted_per_second": 23.107973561811942,
+   "prompt_tokens": 720,
+   "completion_tokens": 105,
+   "cached_tokens": 719
+  },
+  "json_ok": true,
+  "validation_errors": [],
+  "schema_valid": true,
+  "label": "reasoning_format=none + json_schema, thinking on",
+  "request_extra": {
+   "reasoning_format": "none",
+   "response_format": "flat execute schema"
+  }
+ },
+ {
+  "status": 200,
+  "elapsed_s": 5.17,
+  "error": null,
+  "finish_reason": "stop",
+  "content": "{\n  \"action\": \"edit\",\n  \"path\": \"crates/cove-core/src/config.rs\",\n  \"search\": \"pub struct Config {\\n    pub name: String,\\n    pub base_url: String,\\n    pub data_dir: PathBuf,\\n}\",\n  \"replace\": \"pub struct Config {\\n    pub name: String,\\n    pub base_url: String,\\n    pub data_dir: PathBuf,\\n    pub timeout: Option<u64>,\\n}\"\n}",
+  "reasoning_len": 0,
+  "reasoning_head": null,
+  "think_tag_in_content": false,
+  "tool_calls": null,
+  "timings": {
+   "cache_n": 719,
+   "prompt_n": 1,
+   "prompt_ms": 68.109,
+   "prompt_per_second": 14.682347413704504,
+   "predicted_n": 105,
+   "predicted_ms": 5077.441,
+   "predicted_per_second": 20.482758933092477,
+   "prompt_tokens": 720,
+   "completion_tokens": 105,
+   "cached_tokens": 719
+  },
+  "json_ok": true,
+  "validation_errors": [],
+  "schema_valid": true,
+  "label": "reasoning_format=deepseek + json_schema + enable_thinking=false",
+  "request_extra": {
+   "reasoning_format": "deepseek",
+   "response_format": "flat execute schema",
+   "chat_template_kwargs": {
+    "enable_thinking": false
+   }
+  }
+ },
+ {
+  "status": 200,
+  "elapsed_s": 5.38,
+  "error": null,
+  "finish_reason": "stop",
+  "content": "{\n  \"action\": \"edit\",\n  \"path\": \"crates/cove-core/src/config.rs\",\n  \"search\": \"pub struct Config {\\n    pub name: String,\\n    pub base_url: String,\\n    pub data_dir: PathBuf,\\n}\",\n  \"replace\": \"pub struct Config {\\n    pub name: String,\\n    pub base_url: String,\\n    pub data_dir: PathBuf,\\n    pub timeout: Option<u64>,\\n}\"\n}",
+  "reasoning_len": 0,
+  "reasoning_head": null,
+  "think_tag_in_content": false,
+  "tool_calls": null,
+  "timings": {
+   "cache_n": 719,
+   "prompt_n": 1,
+   "prompt_ms": 127.102,
+   "prompt_per_second": 7.867696810435713,
+   "predicted_n": 105,
+   "predicted_ms": 5243.791,
+   "predicted_per_second": 19.832979613413272,
+   "prompt_tokens": 720,
+   "completion_tokens": 105,
+   "cached_tokens": 719
+  },
+  "json_ok": true,
+  "validation_errors": [],
+  "schema_valid": true,
+  "label": "json_schema + thinking on + max_tokens=150",
+  "request_extra": {
+   "response_format": "flat execute schema",
+   "max_tokens": 150
+  }
+ }
+]

@@ -1,0 +1,161 @@
+11:43:06 == section props
+11:43:06 == section l2
+11:44:19 l2 count {'label': 'thinking_default', 'local_tokenize': 784, 'local_tokenize_add_special': 784, 'usage_prompt_tokens': 784, 'timings_prompt_plus_cache': 784, 'status': 200, 'error_body': None}
+11:44:25 l2 count {'label': 'nothink', 'local_tokenize': 786, 'local_tokenize_add_special': 786, 'usage_prompt_tokens': 786, 'timings_prompt_plus_cache': 786, 'status': 200, 'error_body': None}
+11:44:27 l2 count {'label': 'nothink+json_schema', 'local_tokenize': 786, 'local_tokenize_add_special': 786, 'usage_prompt_tokens': 786, 'timings_prompt_plus_cache': 786, 'status': 200, 'error_body': None}
+11:44:44 l2 count {'label': 'nothink+tools', 'local_tokenize': 2389, 'local_tokenize_add_special': 2389, 'usage_prompt_tokens': 2389, 'timings_prompt_plus_cache': 2389, 'status': 200, 'error_body': None}
+11:44:45 == section thinking
+11:46:02 thinking default (thinking on), no schema 200 77.91 stop 1509 False
+11:46:05 thinking enable_thinking=false, no schema 200 2.79 stop 0 False
+11:46:51 thinking json_schema + thinking on 200 46.21 stop 1509 True
+11:47:02 thinking json_schema + enable_thinking=false 200 10.09 stop 0 True
+11:47:48 thinking reasoning_format=none, thinking on, no schema 200 46.44 stop 0 False
+11:47:48 thinking reasoning_format=none + json_schema, thinking on 400 0.01 None None None
+11:47:58 thinking reasoning_format=deepseek + json_schema + enable_thinking=false 200 10.04 stop 0 True
+11:48:12 thinking json_schema + thinking on + max_tokens=150 200 14.36 length 572 False
+11:48:12 == section schema
+11:48:33 schema shape openai 200 True True
+11:48:37 schema shape json_schema 200 True True
+11:48:41 schema shape json_object 200 True True
+11:48:44 schema natural flat locate start 200 True True
+11:48:50 schema natural flat locate after-search 200 True True
+11:48:55 schema natural flat locate ready-done 200 True True
+11:49:02 schema natural flat execute need-read 200 True True
+11:49:16 schema natural flat execute edit-with-verify 200 True True
+11:49:21 schema natural flat execute step-done 200 True True
+11:49:29 schema natural oneOf locate start 200 True True
+11:49:35 schema natural oneOf locate after-search 200 True True
+11:49:52 schema natural oneOf locate ready-done 200 True True
+11:49:58 schema natural oneOf execute need-read 200 True True
+11:50:10 schema natural oneOf execute edit-with-verify 200 True True
+11:50:14 schema natural oneOf execute step-done 200 True True
+11:50:31 schema adversarial none prose 200 False None
+11:50:35 schema adversarial none unknown-action 200 True ["unknown action 'outline'"]
+11:50:48 schema adversarial none bad-verify 200 False None
+11:50:55 schema adversarial none missing-required 200 True ['missing search', 'missing replace']
+11:51:03 schema adversarial flat prose 200 True []
+11:51:08 schema adversarial flat unknown-action 200 True []
+11:51:23 schema adversarial flat bad-verify 200 True []
+11:51:28 schema adversarial flat missing-required 200 True ['missing search', 'missing replace']
+11:51:34 schema adversarial oneOf prose 200 True []
+11:51:39 schema adversarial oneOf unknown-action 200 True []
+11:51:52 schema adversarial oneOf bad-verify 200 True []
+11:52:03 schema adversarial oneOf missing-required 200 True []
+11:52:04 schema sizes locate {'common_rules': 140, 'project_summary': 113, 'stage_prompt': 146, 'flat_schema_json': 198, 'oneof_schema_json': 518, 'rendered_system': 429, 'rendered_system_plus_tools': 1398, 'fixed_prefix_schema_mode': 429, 'fixed_prefix_schema_as_text': 627}
+11:52:04 schema sizes execute {'common_rules': 140, 'project_summary': 113, 'stage_prompt': 215, 'flat_schema_json': 283, 'oneof_schema_json': 947, 'rendered_system': 498, 'rendered_system_plus_tools': 2101, 'fixed_prefix_schema_mode': 498, 'fixed_prefix_schema_as_text': 781}
+11:52:04 == section prefix
+11:52:10 prefix multi_turn 1 1432 1413 19 2
+11:52:17 prefix multi_turn 2 1812 1413 399 2
+11:52:24 prefix multi_turn 3 2169 1779 390 2
+11:52:38 prefix single_user_log 1 1428 0 1428 3
+11:52:52 prefix single_user_log 2 1800 912 888 3
+11:52:58 prefix single_user_log 3 2149 1284 865 3
+11:53:04 prefix multi_turn_seg6_merged 1 1428 916 512 3
+11:53:10 prefix multi_turn_seg6_merged 2 1808 1247 561 3
+11:53:16 prefix multi_turn_seg6_merged 3 2165 1637 528 3
+11:53:18 prefix replay same slot, identical replay 3 {'cache_n': 2161, 'prompt_n': 4, 'prompt_ms': 796.141, 'prompt_per_second': 5.024235656749244, 'predicted_n': 22, 'predicted_ms': 1533.608, 'predicted_per_second': 13.693199305167942, 'prompt_tokens': 2165, 'completion_tokens': 22, 'cached_tokens': 2161}
+11:53:34 prefix replay other slot 2 {'cache_n': 0, 'prompt_n': 2165, 'prompt_ms': 12195.431, 'prompt_per_second': 177.52550114874987, 'predicted_n': 22, 'predicted_ms': 1704.327, 'predicted_per_second': 12.32157913358176, 'prompt_tokens': 2165, 'completion_tokens': 22, 'cached_tokens': 0}
+11:53:48 prefix replay back to original slot 3 {'cache_n': 0, 'prompt_n': 2165, 'prompt_ms': 11658.666, 'prompt_per_second': 185.69877548597756, 'predicted_n': 22, 'predicted_ms': 1542.798, 'predicted_per_second': 13.611632890371908, 'prompt_tokens': 2165, 'completion_tokens': 22, 'cached_tokens': 0}
+11:53:48 == section stream
+11:54:17 stream done
+11:54:17 == section cancel
+11:54:33 cancel {'status': 200, 'closed_early': True, 'first_token_s': 6.902778387069702, 'closed_at_s': 7.9, 'n_chunks': 11} 3 0.43 10
+11:54:33 == section overflow
+11:54:49 overflow l9 200 {'cache_n': 10340, 'prompt_n': 4, 'prompt_ms': 1353.178, 'prompt_per_second': 2.9560043098542836, 'predicted_n': 3, 'predicted_ms': 342.276, 'predicted_per_second': 5.8432376211011, 'prompt_tokens': 10344, 'completion_tokens': 3, 'cached_tokens': 10340}
+11:54:51 overflow max_tokens>ctx 200
+11:54:51 overflow 400 {"error": {"code": 400, "message": "request (35876 tokens) exceeds the available context size (32768 tokens), try increasing it", "type": "exceed_context_size_error", "n_prompt_tokens": 35876, "n_ctx": 32768}}
+11:54:51 overflow stream 400 {"error":{"code":400,"message":"request (35876 tokens) exceeds the available context size (32768 tokens), try increasing it","type":"exceed_context_size_error","n_prompt_tokens":35876,"n_ctx":32768}}
+11:54:53 == section d5
+11:55:15 d5 flat_schema rs-config-field 200 21.92 ferr= None act= edit match= whitespace ok= True
+11:55:23 d5 flat_schema rs-raw-string-json 200 8.02 ferr= None act= edit match= exact ok= True
+11:55:38 d5 flat_schema rs-windows-path 200 15.28 ferr= None act= edit match= exact ok= True
+11:55:53 d5 flat_schema rs-format-escape 200 14.57 ferr= None act= edit match= exact ok= True
+11:56:06 d5 flat_schema rs-match-arm 200 12.72 ferr= None act= edit match= exact ok= True
+11:56:24 d5 flat_schema rs-regex-backslash 200 18.0 ferr= None act= edit match= exact ok= False
+11:56:35 d5 flat_schema rs-crlf-const 200 10.84 ferr= None act= edit match= exact ok= True
+11:56:56 d5 flat_schema rs-test-assert 200 21.08 ferr= None act= edit match= exact ok= True
+11:57:10 d5 flat_schema py-fstring-quotes 200 14.1 ferr= None act= edit match= exact ok= True
+11:57:19 d5 flat_schema py-windows-path 200 8.88 ferr= None act= edit match= exact ok= True
+11:57:31 d5 flat_schema py-regex 200 12.33 ferr= None act= edit match= exact ok= True
+11:57:41 d5 flat_schema py-dict-json 200 9.58 ferr= None act= edit match= exact ok= True
+11:57:53 d5 flat_schema py-crlf-func 200 12.31 ferr= None act= edit match= exact ok= False
+11:58:05 d5 flat_schema py-docstring-backslash 200 12.13 ferr= None act= edit match= exact ok= False
+11:58:23 d5 flat_schema ts-template-literal 200 18.03 ferr= None act= edit match= exact ok= True
+11:58:41 d5 flat_schema ts-interface 200 17.7 ferr= None act= edit match= exact ok= True
+11:58:55 d5 flat_schema ts-regex 200 14.63 ferr= None act= edit match= exact ok= True
+11:59:10 d5 flat_schema go-tabs-struct 200 14.11 ferr= None act= edit match= exact ok= True
+11:59:21 d5 flat_schema go-printf 200 11.76 ferr= None act= edit match= exact ok= True
+11:59:32 d5 flat_schema go-windows-path 200 10.68 ferr= None act= edit match= exact ok= True
+11:59:46 d5 flat_schema rs-multiline-fn 200 14.24 ferr= None act= edit match= exact ok= True
+11:59:58 d5 flat_schema rs-error-msg-quotes 200 11.61 ferr= None act= edit match= exact ok= True
+12:00:05 d5 flat_schema rs-toml-in-string 200 7.55 ferr= None act= edit match= exact ok= True
+12:00:17 d5 oneof_schema rs-config-field 200 11.44 ferr= None act= edit match= whitespace ok= True
+12:00:25 d5 oneof_schema rs-raw-string-json 200 7.84 ferr= None act= edit match= exact ok= True
+12:00:37 d5 oneof_schema rs-windows-path 200 12.58 ferr= None act= edit match= exact ok= True
+12:00:51 d5 oneof_schema rs-format-escape 200 13.94 ferr= None act= edit match= exact ok= True
+12:01:01 d5 oneof_schema rs-match-arm 200 9.51 ferr= None act= edit match= exact ok= True
+12:01:15 d5 oneof_schema rs-regex-backslash 200 13.89 ferr= None act= edit match= exact ok= False
+12:01:24 d5 oneof_schema rs-crlf-const 200 9.13 ferr= None act= edit match= exact ok= True
+12:01:41 d5 oneof_schema rs-test-assert 200 17.2 ferr= None act= edit match= exact ok= True
+12:01:54 d5 oneof_schema py-fstring-quotes 200 12.9 ferr= None act= edit match= exact ok= True
+12:02:03 d5 oneof_schema py-windows-path 200 8.6 ferr= None act= edit match= exact ok= True
+12:02:15 d5 oneof_schema py-regex 200 12.31 ferr= None act= edit match= exact ok= True
+12:02:25 d5 oneof_schema py-dict-json 200 10.26 ferr= None act= edit match= exact ok= True
+12:02:35 d5 oneof_schema py-crlf-func 200 10.11 ferr= None act= edit match= exact ok= False
+12:02:45 d5 oneof_schema py-docstring-backslash 200 10.08 ferr= None act= edit match= exact ok= False
+12:03:00 d5 oneof_schema ts-template-literal 200 14.33 ferr= None act= edit match= exact ok= True
+12:03:14 d5 oneof_schema ts-interface 200 14.47 ferr= None act= edit match= exact ok= True
+12:03:26 d5 oneof_schema ts-regex 200 11.61 ferr= None act= edit match= exact ok= True
+12:03:38 d5 oneof_schema go-tabs-struct 200 11.96 ferr= None act= edit match= exact ok= True
+12:03:47 d5 oneof_schema go-printf 200 9.14 ferr= None act= edit match= exact ok= True
+12:03:57 d5 oneof_schema go-windows-path 200 9.84 ferr= None act= edit match= exact ok= True
+12:04:08 d5 oneof_schema rs-multiline-fn 200 11.7 ferr= None act= edit match= exact ok= True
+12:04:18 d5 oneof_schema rs-error-msg-quotes 200 9.88 ferr= None act= edit match= exact ok= True
+12:04:26 d5 oneof_schema rs-toml-in-string 200 7.61 ferr= None act= edit match= exact ok= True
+12:04:39 d5 tools rs-config-field 200 12.61 ferr= None act= edit match= whitespace ok= True
+12:04:48 d5 tools rs-raw-string-json 200 9.34 ferr= None act= edit match= exact ok= True
+12:05:00 d5 tools rs-windows-path 200 12.22 ferr= None act= edit match= exact ok= True
+12:05:09 d5 tools rs-format-escape 200 8.41 ferr= None act= edit match= exact ok= True
+12:05:16 d5 tools rs-match-arm 200 7.86 ferr= None act= edit match= exact ok= True
+12:05:27 d5 tools rs-regex-backslash 200 10.81 ferr= None act= edit match= exact ok= False
+12:05:34 d5 tools rs-crlf-const 200 6.71 ferr= None act= edit match= exact ok= True
+12:05:46 d5 tools rs-test-assert 200 12.21 ferr= None act= edit match= exact ok= True
+12:05:57 d5 tools py-fstring-quotes 200 10.92 ferr= None act= edit match= exact ok= True
+12:06:04 d5 tools py-windows-path 200 7.17 ferr= None act= edit match= exact ok= True
+12:06:14 d5 tools py-regex 200 9.41 ferr= None act= edit match= exact ok= True
+12:06:22 d5 tools py-dict-json 200 8.01 ferr= None act= edit match= exact ok= True
+12:06:35 d5 tools py-crlf-func 200 13.12 ferr= None act= edit match= exact ok= False
+12:06:43 d5 tools py-docstring-backslash 200 7.91 ferr= None act= edit match= exact ok= True
+12:06:55 d5 tools ts-template-literal 200 11.86 ferr= None act= edit match= exact ok= True
+12:07:10 d5 tools ts-interface 200 14.87 ferr= None act= edit match= exact ok= True
+12:07:22 d5 tools ts-regex 200 12.19 ferr= None act= edit match= exact ok= True
+12:07:38 d5 tools go-tabs-struct 200 15.96 ferr= None act= edit match= exact ok= True
+12:07:48 d5 tools go-printf 200 10.18 ferr= None act= edit match= exact ok= True
+12:07:59 d5 tools go-windows-path 200 10.84 ferr= None act= edit match= exact ok= True
+12:08:12 d5 tools rs-multiline-fn 200 13.29 ferr= None act= edit match= exact ok= True
+12:08:22 d5 tools rs-error-msg-quotes 200 9.93 ferr= None act= edit match= exact ok= True
+12:08:31 d5 tools rs-toml-in-string 200 8.85 ferr= None act= edit match= exact ok= True
+12:08:47 d5 hybrid rs-config-field 200 15.75 ferr= None act= edit match= exact ok= True
+12:08:58 d5 hybrid rs-raw-string-json 200 11.18 ferr= None act= edit match= exact ok= True
+12:09:10 d5 hybrid rs-windows-path 200 11.62 ferr= None act= edit match= exact ok= True
+12:09:17 d5 hybrid rs-format-escape 200 7.5 ferr= None act= edit match= exact ok= True
+12:09:25 d5 hybrid rs-match-arm 200 8.24 ferr= None act= edit match= exact ok= True
+12:09:37 d5 hybrid rs-regex-backslash 200 12.12 ferr= None act= edit match= exact ok= False
+12:09:45 d5 hybrid rs-crlf-const 200 7.78 ferr= None act= edit match= exact ok= True
+12:10:00 d5 hybrid rs-test-assert 200 14.62 ferr= None act= edit match= exact ok= True
+12:10:11 d5 hybrid py-fstring-quotes 200 11.42 ferr= None act= edit match= exact ok= True
+12:10:18 d5 hybrid py-windows-path 200 6.33 ferr= None act= edit match= exact ok= True
+12:10:27 d5 hybrid py-regex 200 9.29 ferr= None act= edit match= exact ok= True
+12:10:35 d5 hybrid py-dict-json 200 8.2 ferr= None act= edit match= exact ok= True
+12:10:45 d5 hybrid py-crlf-func 200 10.22 ferr= None act= edit match= exact ok= False
+12:10:54 d5 hybrid py-docstring-backslash 200 8.32 ferr= None act= edit match= exact ok= True
+12:11:06 d5 hybrid ts-template-literal 200 12.22 ferr= None act= edit match= exact ok= True
+12:11:20 d5 hybrid ts-interface 200 14.23 ferr= None act= edit match= exact ok= True
+12:11:30 d5 hybrid ts-regex 200 10.17 ferr= None act= edit match= exact ok= True
+12:11:43 d5 hybrid go-tabs-struct 200 12.65 ferr= None act= edit match= exact ok= True
+12:11:50 d5 hybrid go-printf 200 6.5 ferr= None act= edit match= exact ok= True
+12:11:58 d5 hybrid go-windows-path 200 8.86 ferr= None act= edit match= exact ok= True
+12:12:10 d5 hybrid rs-multiline-fn 200 11.87 ferr= None act= edit match= exact ok= True
+12:12:19 d5 hybrid rs-error-msg-quotes 200 8.89 ferr= None act= edit match= exact ok= True
+12:12:29 d5 hybrid rs-toml-in-string 200 9.87 ferr= None act= edit match= none ok= False
+12:12:29 report written eval\probe\20261204-b11060-qwythos9b\report.md

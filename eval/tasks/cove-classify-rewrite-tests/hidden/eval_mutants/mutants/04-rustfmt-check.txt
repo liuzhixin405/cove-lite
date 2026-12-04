@@ -1,0 +1,7 @@
+# rustfmt --check is treated as rewriting sources
+file: src/safety/permission/classify.rs
+@@ find
+                .any(|a| *a == "--check" || a.starts_with("--emit")),
+@@ replace
+                .any(|a| a.starts_with("--emit")),
+@@ end

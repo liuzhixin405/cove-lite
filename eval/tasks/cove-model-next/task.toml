@@ -1,0 +1,10 @@
+id = "cove-model-next"
+repo = "cove"
+commit = "1b0cbd3f9c54f7b65cbe99e03adbb78ac0b870c1"
+category = "feature"
+files_touched = 2
+split = "dev"
+setup = [["cargo", "test", "--offline", "--lib", "--no-run"]]
+check = [["cargo", "test", "--offline", "--lib", "model::routing"]]
+judge = [["cargo", "test", "--offline", "--test", "hidden_model_next"]]
+timeout_minutes = 30

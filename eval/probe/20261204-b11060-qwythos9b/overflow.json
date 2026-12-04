@@ -1,0 +1,117 @@
+{
+ "max_tokens_plain": {
+  "status": 200,
+  "elapsed_s": 4.98,
+  "error": null,
+  "finish_reason": "length",
+  "content": "1 2 3 4 ",
+  "reasoning_len": 0,
+  "reasoning_head": null,
+  "think_tag_in_content": false,
+  "tool_calls": null,
+  "timings": {
+   "cache_n": 30,
+   "prompt_n": 26,
+   "prompt_ms": 1702.866,
+   "prompt_per_second": 15.268376959784272,
+   "predicted_n": 8,
+   "predicted_ms": 524.089,
+   "predicted_per_second": 13.356510058406108,
+   "prompt_tokens": 56,
+   "completion_tokens": 8,
+   "cached_tokens": 30
+  }
+ },
+ "max_tokens_schema": {
+  "status": 200,
+  "elapsed_s": 5.15,
+  "error": null,
+  "finish_reason": "length",
+  "content": "{\n  \"action\": \"edit\",\n  \"path\": \"crates/cove-core",
+  "reasoning_len": 0,
+  "reasoning_head": null,
+  "think_tag_in_content": false,
+  "tool_calls": null,
+  "timings": {
+   "cache_n": 780,
+   "prompt_n": 6,
+   "prompt_ms": 1717.03,
+   "prompt_per_second": 3.4944060383336346,
+   "predicted_n": 20,
+   "predicted_ms": 1442.474,
+   "predicted_per_second": 13.171814535305316,
+   "prompt_tokens": 786,
+   "completion_tokens": 20,
+   "cached_tokens": 780
+  },
+  "json_ok": false,
+  "json_error": "Unterminated string starting at: line 3 column 11 (char 32)"
+ },
+ "l9_prompt_over_quarter_ctx": {
+  "status": 200,
+  "elapsed_s": 6.12,
+  "error": null,
+  "finish_reason": "stop",
+  "content": "Repetition",
+  "reasoning_len": 0,
+  "reasoning_head": null,
+  "think_tag_in_content": false,
+  "tool_calls": null,
+  "timings": {
+   "cache_n": 10340,
+   "prompt_n": 4,
+   "prompt_ms": 1353.178,
+   "prompt_per_second": 2.9560043098542836,
+   "predicted_n": 3,
+   "predicted_ms": 342.276,
+   "predicted_per_second": 5.8432376211011,
+   "prompt_tokens": 10344,
+   "completion_tokens": 3,
+   "cached_tokens": 10340
+  },
+  "approx_prompt_tokens": 10500
+ },
+ "prompt_plus_max_tokens_over_ctx": {
+  "status": 200,
+  "elapsed_s": 1.49,
+  "error": null,
+  "finish_reason": "stop",
+  "content": "Repetition",
+  "reasoning_len": 0,
+  "reasoning_head": null,
+  "think_tag_in_content": false,
+  "tool_calls": null,
+  "timings": {
+   "cache_n": 10340,
+   "prompt_n": 4,
+   "prompt_ms": 1116.901,
+   "prompt_per_second": 3.581338005785651,
+   "predicted_n": 3,
+   "predicted_ms": 360.115,
+   "predicted_per_second": 5.553781430931785,
+   "prompt_tokens": 10344,
+   "completion_tokens": 3,
+   "cached_tokens": 10340
+  }
+ },
+ "overflow": {
+  "local_tokens": 35835,
+  "status": 400,
+  "elapsed_s": 0.06,
+  "error": null,
+  "body": {
+   "error": {
+    "code": 400,
+    "message": "request (35876 tokens) exceeds the available context size (32768 tokens), try increasing it",
+    "type": "exceed_context_size_error",
+    "n_prompt_tokens": 35876,
+    "n_ctx": 32768
+   }
+  }
+ },
+ "overflow_stream": {
+  "status": 400,
+  "error": "{\"error\":{\"code\":400,\"message\":\"request (35876 tokens) exceeds the available context size (32768 tokens), try increasing it\",\"type\":\"exceed_context_size_error\",\"n_prompt_tokens\":35876,\"n_ctx\":32768}}",
+  "chunks": []
+ }
+}

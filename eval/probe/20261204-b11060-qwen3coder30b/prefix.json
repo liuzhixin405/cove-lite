@@ -1,0 +1,360 @@
+{
+ "layouts": {
+  "multi_turn": {
+   "calls": [
+    {
+     "k": 1,
+     "n_tokens": 1346,
+     "seg5_end_token": 1329,
+     "prompt": "<|im_start|>system\nYou are cove-lite, a coding agent working inside one local repository.\nRules:\n- Reply with exactly ONE action per turn. Never invent file contents you have not read.\n- Paths are workspace-relative and use forward slashes; never leave the workspace.\n- Keep `reason` short (<= 200 ch...[+4561 chars]",
+     "status": 200,
+     "elapsed_s": 7.02,
+     "timings": {
+      "cache_n": 244,
+      "prompt_n": 1102,
+      "prompt_ms": 3699.376,
+      "prompt_per_second": 297.8880762593475,
+      "predicted_n": 22,
+      "predicted_ms": 890.857,
+      "predicted_per_second": 23.572806859013287,
+      "prompt_tokens": 1346,
+      "completion_tokens": 22,
+      "cached_tokens": 244
+     },
+     "slot_used": 3,
+     "id_slot_requested": null,
+     "error": null
+    },
+    {
+     "k": 2,
+     "n_tokens": 1707,
+     "seg5_end_token": 1676,
+     "prompt": "<|im_start|>system\nYou are cove-lite, a coding agent working inside one local repository.\nRules:\n- Reply with exactly ONE action per turn. Never invent file contents you have not read.\n- Paths are workspace-relative and use forward slashes; never leave the workspace.\n- Keep `reason` short (<= 200 ch...[+5652 chars]",
+     "status": 200,
+     "elapsed_s": 6.53,
+     "timings": {
+      "cache_n": 1332,
+      "prompt_n": 375,
+      "prompt_ms": 1403.054,
+      "prompt_per_second": 267.27410349138376,
+      "predicted_n": 120,
+      "predicted_ms": 5117.049,
+      "predicted_per_second": 23.255591259728018,
+      "prompt_tokens": 1707,
+      "completion_tokens": 120,
+      "cached_tokens": 1332
+     },
+     "slot_used": 3,
+     "id_slot_requested": null,
+     "error": null
+    },
+    {
+     "k": 3,
+     "n_tokens": 2044,
+     "seg5_end_token": 2017,
+     "prompt": "<|im_start|>system\nYou are cove-lite, a coding agent working inside one local repository.\nRules:\n- Reply with exactly ONE action per turn. Never invent file contents you have not read.\n- Paths are workspace-relative and use forward slashes; never leave the workspace.\n- Keep `reason` short (<= 200 ch...[+6685 chars]",
+     "status": 200,
+     "elapsed_s": 6.95,
+     "timings": {
+      "cache_n": 1679,
+      "prompt_n": 365,
+      "prompt_ms": 1295.879,
+      "prompt_per_second": 281.6620996250422,
+      "predicted_n": 120,
+      "predicted_ms": 5624.833,
+      "predicted_per_second": 21.156183659141526,
+      "prompt_tokens": 2044,
+      "completion_tokens": 120,
+      "cached_tokens": 1679
+     },
+     "slot_used": 3,
+     "id_slot_requested": null,
+     "error": null
+    }
+   ],
+   "pairs": [
+    {
+     "from_k": 1,
+     "to_k": 2,
+     "first_divergent_token": 1332,
+     "seg5_end_token_of_prev": 1329,
+     "prefix_holds_through_seg5": true,
+     "divergence_context_prev": " {\n11:     vec![\"read\", \"edit\"]\n12: }<|im_end|>\n<|im_start|>user\nInstruction: give the next action.<|im_end|>\n<|im_start",
+     "divergence_context_next": " {\n11:     vec![\"read\", \"edit\"]\n12: }<|im_end|>\n<|im_start|>assistant\n{\"action\":\"read\",\"path\":\"crates/cove-cli/src/paths",
+     "next_cache_n": 1332,
+     "next_prompt_n": 375,
+     "prev_total_prompt_tokens": 1346
+    },
+    {
+     "from_k": 2,
+     "to_k": 3,
+     "first_divergent_token": 1679,
+     "seg5_end_token_of_prev": 1676,
+     "prefix_holds_through_seg5": true,
+     "divergence_context_prev": "sult | time |\\n|---|---|---|\\n\")\n8: }<|im_end|>\n<|im_start|>user\nInstruction: the last read is done. Feedback: none. Giv",
+     "divergence_context_next": "sult | time |\\n|---|---|---|\\n\")\n8: }<|im_end|>\n<|im_start|>assistant\n{\"action\":\"read\",\"path\":\"crates/cove-core/src/acti",
+     "next_cache_n": 1679,
+     "next_prompt_n": 365,
+     "prev_total_prompt_tokens": 1707
+    }
+   ]
+  },
+  "single_user_log": {
+   "calls": [
+    {
+     "k": 1,
+     "n_tokens": 1339,
+     "seg5_end_token": 1322,
+     "prompt": "<|im_start|>system\nYou are cove-lite, a coding agent working inside one local repository.\nRules:\n- Reply with exactly ONE action per turn. Never invent file contents you have not read.\n- Paths are workspace-relative and use forward slashes; never leave the workspace.\n- Keep `reason` short (<= 200 ch...[+4493 chars]",
+     "status": 200,
+     "elapsed_s": 9.54,
+     "timings": {
+      "cache_n": 910,
+      "prompt_n": 429,
+      "prompt_ms": 1333.838,
+      "prompt_per_second": 321.62826370218875,
+      "predicted_n": 120,
+      "predicted_ms": 4924.937,
+      "predicted_per_second": 24.16274563512183,
+      "prompt_tokens": 1339,
+      "completion_tokens": 120,
+      "cached_tokens": 910
+     },
+     "slot_used": 3,
+     "id_slot_requested": 3,
+     "error": null
+    },
+    {
+     "k": 2,
+     "n_tokens": 1688,
+     "seg5_end_token": 1657,
+     "prompt": "<|im_start|>system\nYou are cove-lite, a coding agent working inside one local repository.\nRules:\n- Reply with exactly ONE action per turn. Never invent file contents you have not read.\n- Paths are workspace-relative and use forward slashes; never leave the workspace.\n- Keep `reason` short (<= 200 ch...[+5490 chars]",
+     "status": 200,
+     "elapsed_s": 7.7,
+     "timings": {
+      "cache_n": 1321,
+      "prompt_n": 367,
+      "prompt_ms": 1357.859,
+      "prompt_per_second": 270.2784309711097,
+      "predicted_n": 120,
+      "predicted_ms": 6331.187,
+      "predicted_per_second": 18.795843496646047,
+      "prompt_tokens": 1688,
+      "completion_tokens": 120,
+      "cached_tokens": 1321
+     },
+     "slot_used": 3,
+     "id_slot_requested": 3,
+     "error": null
+    },
+    {
+     "k": 3,
+     "n_tokens": 2013,
+     "seg5_end_token": 1986,
+     "prompt": "<|im_start|>system\nYou are cove-lite, a coding agent working inside one local repository.\nRules:\n- Reply with exactly ONE action per turn. Never invent file contents you have not read.\n- Paths are workspace-relative and use forward slashes; never leave the workspace.\n- Keep `reason` short (<= 200 ch...[+6429 chars]",
+     "status": 200,
+     "elapsed_s": 6.58,
+     "timings": {
+      "cache_n": 1656,
+      "prompt_n": 357,
+      "prompt_ms": 1309.313,
+      "prompt_per_second": 272.66207545483775,
+      "predicted_n": 120,
+      "predicted_ms": 5243.088,
+      "predicted_per_second": 22.696548293677314,
+      "prompt_tokens": 2013,
+      "completion_tokens": 120,
+      "cached_tokens": 1656
+     },
+     "slot_used": 3,
+     "id_slot_requested": 3,
+     "error": null
+    }
+   ],
+   "pairs": [
+    {
+     "from_k": 1,
+     "to_k": 2,
+     "first_divergent_token": 1321,
+     "seg5_end_token_of_prev": 1322,
+     "prefix_holds_through_seg5": false,
+     "divergence_context_prev": "() -> Vec<&'static str> {\n11:     vec![\"read\", \"edit\"]\n12: }<|im_end|>\n<|im_start|>user\nInstruction: give the next actio",
+     "divergence_context_next": "() -> Vec<&'static str> {\n11:     vec![\"read\", \"edit\"]\n12: }\n\nAction #3: {\"action\":\"read\",\"path\":\"crates/cove-cli/src/pa",
+     "next_cache_n": 1321,
+     "next_prompt_n": 367,
+     "prev_total_prompt_tokens": 1339
+    },
+    {
+     "from_k": 2,
+     "to_k": 3,
+     "first_divergent_token": 1656,
+     "seg5_end_token_of_prev": 1657,
+     "prefix_holds_through_seg5": false,
+     "divergence_context_prev": "ring::from(\"| name | result | time |\\n|---|---|---|\\n\")\n8: }<|im_end|>\n<|im_start|>user\nInstruction: the last read is do",
+     "divergence_context_next": "ring::from(\"| name | result | time |\\n|---|---|---|\\n\")\n8: }\n\nAction #5: {\"action\":\"read\",\"path\":\"crates/cove-core/src/a",
+     "next_cache_n": 1656,
+     "next_prompt_n": 357,
+     "prev_total_prompt_tokens": 1688
+    }
+   ]
+  },
+  "multi_turn_seg6_merged": {
+   "calls": [
+    {
+     "k": 1,
+     "n_tokens": 1341,
+     "seg5_end_token": 1329,
+     "prompt": "<|im_start|>system\nYou are cove-lite, a coding agent working inside one local repository.\nRules:\n- Reply with exactly ONE action per turn. Never invent file contents you have not read.\n- Paths are workspace-relative and use forward slashes; never leave the workspace.\n- Keep `reason` short (<= 200 ch...[+4535 chars]",
+     "status": 200,
+     "elapsed_s": 5.74,
+     "timings": {
+      "cache_n": 1328,
+      "prompt_n": 13,
+      "prompt_ms": 500.98,
+      "prompt_per_second": 25.94913968621502,
+      "predicted_n": 22,
+      "predicted_ms": 857.846,
+      "predicted_per_second": 24.47991830701548,
+      "prompt_tokens": 1341,
+      "completion_tokens": 22,
+      "cached_tokens": 1328
+     },
+     "slot_used": 3,
+     "id_slot_requested": 3,
+     "error": null
+    },
+    {
+     "k": 2,
+     "n_tokens": 1702,
+     "seg5_end_token": 1676,
+     "prompt": "<|im_start|>system\nYou are cove-lite, a coding agent working inside one local repository.\nRules:\n- Reply with exactly ONE action per turn. Never invent file contents you have not read.\n- Paths are workspace-relative and use forward slashes; never leave the workspace.\n- Keep `reason` short (<= 200 ch...[+5626 chars]",
+     "status": 200,
+     "elapsed_s": 2.14,
+     "timings": {
+      "cache_n": 1328,
+      "prompt_n": 374,
+      "prompt_ms": 1237.789,
+      "prompt_per_second": 302.1516591276865,
+      "predicted_n": 22,
+      "predicted_ms": 880.107,
+      "predicted_per_second": 23.860735115162132,
+      "prompt_tokens": 1702,
+      "completion_tokens": 22,
+      "cached_tokens": 1328
+     },
+     "slot_used": 3,
+     "id_slot_requested": 3,
+     "error": null
+    },
+    {
+     "k": 3,
+     "n_tokens": 2039,
+     "seg5_end_token": 2017,
+     "prompt": "<|im_start|>system\nYou are cove-lite, a coding agent working inside one local repository.\nRules:\n- Reply with exactly ONE action per turn. Never invent file contents you have not read.\n- Paths are workspace-relative and use forward slashes; never leave the workspace.\n- Keep `reason` short (<= 200 ch...[+6659 chars]",
+     "status": 200,
+     "elapsed_s": 7.79,
+     "timings": {
+      "cache_n": 1675,
+      "prompt_n": 364,
+      "prompt_ms": 1385.0,
+      "prompt_per_second": 262.81588447653434,
+      "predicted_n": 120,
+      "predicted_ms": 6389.929,
+      "predicted_per_second": 18.62305512314769,
+      "prompt_tokens": 2039,
+      "completion_tokens": 120,
+      "cached_tokens": 1675
+     },
+     "slot_used": 3,
+     "id_slot_requested": 3,
+     "error": null
+    }
+   ],
+   "pairs": [
+    {
+     "from_k": 1,
+     "to_k": 2,
+     "first_divergent_token": 1328,
+     "seg5_end_token_of_prev": 1329,
+     "prefix_holds_through_seg5": false,
+     "divergence_context_prev": "() -> Vec<&'static str> {\n11:     vec![\"read\", \"edit\"]\n12: }\n\nInstruction: give the next action.<|im_end|>\n<|im_start|>a",
+     "divergence_context_next": "() -> Vec<&'static str> {\n11:     vec![\"read\", \"edit\"]\n12: }<|im_end|>\n<|im_start|>assistant\n{\"action\":\"read\",\"path\":\"cr",
+     "next_cache_n": 1328,
+     "next_prompt_n": 374,
+     "prev_total_prompt_tokens": 1341
+    },
+    {
+     "from_k": 2,
+     "to_k": 3,
+     "first_divergent_token": 1675,
+     "seg5_end_token_of_prev": 1676,
+     "prefix_holds_through_seg5": false,
+     "divergence_context_prev": "ring::from(\"| name | result | time |\\n|---|---|---|\\n\")\n8: }\n\nInstruction: the last read is done. Feedback: none. Give t",
+     "divergence_context_next": "ring::from(\"| name | result | time |\\n|---|---|---|\\n\")\n8: }<|im_end|>\n<|im_start|>assistant\n{\"action\":\"read\",\"path\":\"cr",
+     "next_cache_n": 1675,
+     "next_prompt_n": 364,
+     "prev_total_prompt_tokens": 1702
+    }
+   ]
+  }
+ },
+ "cross_slot_replay": [
+  {
+   "step": "same slot, identical replay",
+   "id_slot": 3,
+   "slot_used": 3,
+   "status": 200,
+   "timings": {
+    "cache_n": 2038,
+    "prompt_n": 1,
+    "prompt_ms": 61.453,
+    "prompt_per_second": 16.272598571265846,
+    "predicted_n": 60,
+    "predicted_ms": 2909.023,
+    "predicted_per_second": 20.28172345148182,
+    "prompt_tokens": 2039,
+    "completion_tokens": 60,
+    "cached_tokens": 2038
+   },
+   "error": null
+  },
+  {
+   "step": "other slot",
+   "id_slot": 2,
+   "slot_used": 2,
+   "status": 200,
+   "timings": {
+    "cache_n": 0,
+    "prompt_n": 2039,
+    "prompt_ms": 5108.561,
+    "prompt_per_second": 399.1339244065012,
+    "predicted_n": 60,
+    "predicted_ms": 2519.129,
+    "predicted_per_second": 23.420793456786058,
+    "prompt_tokens": 2039,
+    "completion_tokens": 60,
+    "cached_tokens": 0
+   },
+   "error": null
+  },
+  {
+   "step": "back to original slot",
+   "id_slot": 3,
+   "slot_used": 3,
+   "status": 200,
+   "timings": {
+    "cache_n": 0,
+    "prompt_n": 2039,
+    "prompt_ms": 5122.188,
+    "prompt_per_second": 398.0720738871747,
+    "predicted_n": 60,
+    "predicted_ms": 2514.878,
+    "predicted_per_second": 23.460382571242025,
+    "prompt_tokens": 2039,
+    "completion_tokens": 60,
+    "cached_tokens": 0
+   },
+   "error": null
+  }
+ ]
+}

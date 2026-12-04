@@ -1,0 +1,1236 @@
+// Copied from cove src/process.rs @ c1af460. Removed: the shell layer (`shell.rs`,
+// `Shell`/`ShellKind`, `command_for`, the PowerShell/bash hosts, `shell*`/`run_shell`
+// entry points — the shell tool composes them on top of [`run_command`] elsewhere),
+// background commands (`Tap`, `Sink`, `run_tapped`, `note_background` & co.), the
+// lock-wait handler (`LockWait`, `LockWatch`), `secrets.rs` (replaced by the allowlist
+// in `crate::env`) and the MCP `ManagedChild`. Changed: the private `run` became the
+// public [`run_command`], which takes a prepared `Command` and replaces its environment
+// with an allowlisted one (0008 §6).
+
+//! Child processes: bounded capture of output (head and tail kept), total and idle
+//! limits, cancellation, and the whole process tree killed on every exit path (a Job
+//! Object on Windows, a process group on Unix).
+
+use std::{
+    collections::VecDeque,
+    process::Stdio,
+    sync::Arc,
+    time::{Duration, Instant},
+};
+
+use tokio::{
+    io::{AsyncRead, AsyncReadExt},
+    process::Command,
+};
+use tokio_util::sync::CancellationToken;
+
+use crate::domain::{Error, Progress, Result};
+
+mod argv;
+pub mod git;
+mod stdio;
+pub use argv::{Argv, RawOutput, run_argv};
+pub use stdio::{STDIO_HOST_FLAG, stdio_host};
+
+pub use crate::env::{EnvPolicy, build_child_env, child_env};
+
+/// Captured stdout per command; beyond it the middle is dropped (head and tail kept).
+pub const STDOUT_LIMIT: usize = 30 * 1024;
+/// Captured stderr per command.
+pub const STDERR_LIMIT: usize = 10 * 1024;
+
+/// How a command run by [`run_command`] ended and what it printed.
+#[derive(Debug)]
+pub struct CommandOutput {
+    pub code: Option<i32>,
+    pub stdout: String,
+    pub stderr: String,
+    pub truncated: bool,
+    /// Stopped at the total limit.
+    pub timed_out: bool,
+    /// Stopped because the process tree showed no sign of work for the idle limit: why,
+    /// for the user and the model (see [`Limit::idle`]).
+    pub stalled: Option<String>,
+    pub encoding_warning: bool,
+}
+
+/// Default idle limit of test and build commands: long enough for an integration test
+/// that waits for a container or a slow service.
+pub const IDLE_LIMIT: Duration = Duration::from_secs(180);
+/// Default total limit of test and build commands that are watched for idleness: only
+/// a run that keeps working without end (a busy loop) gets this far.
+pub const WATCHED_TOTAL: Duration = Duration::from_secs(3600);
+/// How often a watched run's process tree is sampled (faster in unit tests).
+const SAMPLE_EVERY: Duration = if cfg!(test) {
+    Duration::from_millis(200)
+} else {
+    Duration::from_secs(5)
+};
+/// CPU time per sample below this is scheduling noise of a waiting process, not work.
+const CPU_NOISE: Duration = Duration::from_millis(50);
+
+/// How long a command may run.
+#[derive(Clone)]
+pub struct Limit {
+    /// Bounds the run whatever it does.
+    pub total: Duration,
+    /// Stops the run once its process tree shows no sign of work for this long: no
+    /// output, no CPU time beyond noise, no reads or writes, no process starting or
+    /// ending. Where the tree cannot be sampled (not Windows or Linux) only `total` applies.
+    pub idle: Option<Duration>,
+    /// Status-row text refreshed while the run goes on: `<label> · <elapsed> · 活跃`.
+    pub status: Option<(Arc<Progress>, String)>,
+}
+
+impl From<Duration> for Limit {
+    fn from(total: Duration) -> Self {
+        Self {
+            total,
+            idle: None,
+            status: None,
+        }
+    }
+}
+
+impl Limit {
+    /// A test or build run: stopped when idle for `idle`, or at `total`.
+    pub fn watched(total: Duration, idle: Duration) -> Self {
+        Self {
+            total,
+            idle: Some(idle),
+            status: None,
+        }
+    }
+
+    pub fn with_status(mut self, progress: Arc<Progress>, label: String) -> Self {
+        self.status = Some((progress, label));
+        self
+    }
+}
+
+/// `45s`, `6m12s`, `1h02m`.
+pub fn clock(duration: Duration) -> String {
+    let seconds = duration.as_secs();
+    match seconds {
+        0..60 => format!("{seconds}s"),
+        60..3600 => format!("{}m{:02}s", seconds / 60, seconds % 60),
+        _ => format!("{}h{:02}m", seconds / 3600, seconds % 3600 / 60),
+    }
+}
+
+/// One look at a process tree.
+#[derive(Clone, PartialEq, Debug)]
+struct TreeSample {
+    /// CPU time of the tree; on Linux only of the processes alive now.
+    cpu: Duration,
+    /// Read and write operations, on Linux only of the processes alive now.
+    io: u64,
+    /// Sorted.
+    pids: Vec<u32>,
+}
+
+/// Tracks whether a watched run still works.
+struct Watch {
+    idle: Duration,
+    previous: Option<(u64, TreeSample)>,
+    /// When work was last seen, and the tree's CPU time then.
+    active: (Instant, Duration),
+    output: Option<Instant>,
+}
+
+impl Watch {
+    fn new(idle: Duration, now: Instant) -> Self {
+        Self {
+            idle,
+            previous: None,
+            active: (now, Duration::ZERO),
+            output: None,
+        }
+    }
+
+    /// Records a sample; `true` once the run has been idle for the limit.
+    fn observe(&mut self, now: Instant, bytes: u64, tree: TreeSample) -> bool {
+        let worked = match &self.previous {
+            None => true,
+            Some((before, previous)) => {
+                if bytes != *before {
+                    self.output = Some(now);
+                }
+                bytes != *before
+                    || tree.pids != previous.pids
+                    || tree.io > previous.io
+                    || tree.cpu.saturating_sub(previous.cpu) > CPU_NOISE
+            }
+        };
+        if worked {
+            self.active = (now, tree.cpu);
+        }
+        self.previous = Some((bytes, tree));
+        now.duration_since(self.active.0) >= self.idle
+    }
+
+    fn quiet_for(&self, now: Instant) -> Duration {
+        now.duration_since(self.active.0)
+    }
+
+    /// Why the run was stopped, for the user and the model.
+    fn reason(
+        &self,
+        now: Instant,
+        started: Instant,
+        script: &str,
+        processes: &[(u32, String, Duration)],
+    ) -> String {
+        let cpu = self.previous.as_ref().map_or(Duration::ZERO, |(_, tree)| {
+            tree.cpu.saturating_sub(self.active.1)
+        });
+        let mut text = format!(
+            "已运行 {}，最近 {} 没有任何活动，已中止：没有输出，整个进程树的 CPU 时间只增加了 {:.2}s，没有读写，没有进程启动或退出。\n",
+            clock(now.duration_since(started)),
+            clock(self.quiet_for(now)),
+            cpu.as_secs_f64()
+        );
+        match self.output {
+            Some(at) => text.push_str(&format!(
+                "最后一次输出在 {} 前。\n",
+                clock(now.duration_since(at))
+            )),
+            None => text.push_str("启动以来没有新的输出。\n"),
+        }
+        if !processes.is_empty() {
+            let list: Vec<String> = processes
+                .iter()
+                .take(8)
+                .map(|(pid, name, cpu)| {
+                    format!("{name}（pid {pid}，CPU 共 {:.1}s）", cpu.as_secs_f64())
+                })
+                .collect();
+            let more = processes.len().saturating_sub(8);
+            text.push_str(&format!(
+                "仍在运行：{}{}。\n",
+                list.join("、"),
+                if more > 0 {
+                    format!(" 等 {} 个进程", processes.len())
+                } else {
+                    String::new()
+                }
+            ));
+        }
+        text.push_str("可能原因：在等网络、数据库、容器、锁或输入，或者死锁。");
+        if let Some(hint) = stall_hint(script) {
+            text.push_str(hint);
+        }
+        text
+    }
+}
+
+/// How to find the stuck test with the command's own tooling.
+fn stall_hint(script: &str) -> Option<&'static str> {
+    let has = |tool: &str| {
+        script
+            .split(['&', ';', '|', '\n'])
+            .any(|part| part.trim_start().starts_with(tool))
+    };
+    if has("dotnet test") {
+        Some("dotnet test（VSTest）加 --blame-hang --blame-hang-timeout 2m 可以打印卡住的测试名。")
+    } else if has("pytest") || script.contains("-m pytest") {
+        Some("装 pytest-timeout 后加 --timeout=120，可以打印卡住的测试和调用栈。")
+    } else if has("go test") {
+        Some("go test -timeout 2m 超时时会打印所有 goroutine 的调用栈。")
+    } else if has("npm test") || has("npx jest") || has("jest") {
+        Some("jest 加 --detectOpenHandles 可以找出没有关闭的句柄。")
+    } else {
+        None
+    }
+}
+
+/// Live display stops after this much per stream; the captured result has its own cap.
+const LIVE_LIMIT: usize = 256 * 1024;
+const LIVE_LINE: usize = 4096;
+const LIVE_PROGRESS_INTERVAL: Duration = Duration::from_secs(2);
+
+/// Splits a stream into display lines for `Progress`.
+struct Live {
+    progress: Arc<Progress>,
+    stderr: bool,
+    pending: Vec<u8>,
+    skip_lf: bool,
+    latest_progress: Option<Vec<u8>>,
+    last_progress: Option<Instant>,
+    shown: usize,
+}
+
+impl Live {
+    async fn feed(&mut self, bytes: &[u8]) {
+        if self.shown > LIVE_LIMIT {
+            return;
+        }
+        self.pending.extend_from_slice(bytes);
+        loop {
+            if self.skip_lf {
+                if self.pending.is_empty() {
+                    break;
+                }
+                if self.pending[0] == b'\n' {
+                    self.pending.remove(0);
+                }
+                self.skip_lf = false;
+            }
+            let Some((end, progress)) = self
+                .pending
+                .iter()
+                .position(|byte| matches!(*byte, b'\n' | b'\r'))
+                .map(|end| (end, self.pending[end] == b'\r'))
+                .or((self.pending.len() >= LIVE_LINE).then_some((LIVE_LINE - 1, false)))
+            else {
+                break;
+            };
+            let mut line: Vec<u8> = self.pending.drain(..=end).collect();
+            line.pop();
+            if progress {
+                // Carriage returns redraw one progress row (curl, compilers, etc.). Keep
+                // only the newest update and show it at a human-readable rate.
+                self.latest_progress = Some(line);
+                self.skip_lf = true;
+                self.flush_progress(false).await;
+            } else {
+                self.flush_progress(true).await;
+                self.emit(&line).await;
+            }
+            if self.shown > LIVE_LIMIT {
+                self.pending.clear();
+                self.latest_progress = None;
+                let note = "[live output limit reached; the result keeps its own capture]";
+                self.progress.line(note.into(), self.stderr).await;
+                return;
+            }
+        }
+    }
+
+    async fn emit(&mut self, line: &[u8]) {
+        if line.is_empty() {
+            return;
+        }
+        self.shown += line.len();
+        let (text, _) = crate::text_encoding::decode_output_line(line);
+        let text = text.trim_end_matches(['\n', '\r']);
+        self.progress.line(text.to_owned(), self.stderr).await;
+    }
+
+    async fn flush_progress(&mut self, force: bool) {
+        if (force
+            || self
+                .last_progress
+                .is_none_or(|last| last.elapsed() >= LIVE_PROGRESS_INTERVAL))
+            && let Some(line) = self.latest_progress.take()
+        {
+            self.emit(&line).await;
+            self.last_progress = Some(Instant::now());
+        }
+    }
+
+    async fn finish(&mut self) {
+        self.flush_progress(true).await;
+        if !self.pending.is_empty() && self.shown <= LIVE_LIMIT {
+            let line = std::mem::take(&mut self.pending);
+            self.emit(&line).await;
+        }
+    }
+}
+
+/// Keeps the first 40% and the last 60% of a stream within `limit` bytes. Build and test
+/// output puts the summary and the failure at the end, so the tail gets the larger share.
+#[derive(Clone)]
+struct HeadTail {
+    head: Vec<u8>,
+    tail: VecDeque<u8>,
+    head_limit: usize,
+    tail_limit: usize,
+    dropped: usize,
+}
+
+impl HeadTail {
+    fn new(limit: usize) -> Self {
+        let head_limit = limit * 2 / 5;
+        Self {
+            head: Vec::new(),
+            tail: VecDeque::new(),
+            head_limit,
+            tail_limit: limit - head_limit,
+            dropped: 0,
+        }
+    }
+
+    fn push(&mut self, mut bytes: &[u8]) {
+        let room = self.head_limit.saturating_sub(self.head.len());
+        if room > 0 {
+            let take = room.min(bytes.len());
+            self.head.extend_from_slice(&bytes[..take]);
+            bytes = &bytes[take..];
+        }
+        self.tail.extend(bytes);
+        let over = self.tail.len().saturating_sub(self.tail_limit);
+        if over > 0 {
+            self.tail.drain(..over);
+            self.dropped += over;
+        }
+    }
+
+    /// The kept bytes; a cut is moved to line boundaries and marked.
+    fn finish(self) -> (Vec<u8>, bool) {
+        let mut tail: Vec<u8> = self.tail.into();
+        if self.dropped == 0 {
+            let mut all = self.head;
+            all.extend_from_slice(&tail);
+            return (all, false);
+        }
+        let mut head = self.head;
+        let mut omitted = self.dropped;
+        if let Some(end) = head.iter().rposition(|byte| *byte == b'\n') {
+            omitted += head.len() - end - 1;
+            head.truncate(end + 1);
+        }
+        if let Some(start) = tail.iter().position(|byte| *byte == b'\n') {
+            omitted += start + 1;
+            tail.drain(..=start);
+        }
+        if !head.ends_with(b"\n") {
+            head.push(b'\n');
+        }
+        head.extend_from_slice(
+            format!("[... {omitted} bytes omitted from the middle of this output ...]\n")
+                .as_bytes(),
+        );
+        head.extend_from_slice(&tail);
+        (head, true)
+    }
+}
+
+/// Reads a stream to its end, normalizing `\r\n` and `\r` to `\n`, keeping head and tail
+/// within `limit`, counting bytes into `seen` and forwarding lines to `live`.
+async fn capture_watched(
+    mut pipe: impl AsyncRead + Unpin,
+    mut live: Option<Live>,
+    limit: usize,
+    seen: Option<Arc<std::sync::atomic::AtomicU64>>,
+) -> std::io::Result<(Vec<u8>, bool)> {
+    let mut kept = HeadTail::new(limit);
+    let mut buffer = [0_u8; 4096];
+    let mut previous_cr = false;
+    loop {
+        let count = pipe.read(&mut buffer).await?;
+        if count == 0 {
+            break;
+        }
+        if let Some(seen) = &seen {
+            seen.fetch_add(count as u64, std::sync::atomic::Ordering::Relaxed);
+        }
+        if let Some(live) = &mut live {
+            live.feed(&buffer[..count]).await;
+        }
+        // Normalize terminal redraws and CRLF before retaining tool output. This keeps
+        // control bytes out of model context and lets truncation preserve useful lines.
+        let mut normalized = 0;
+        for index in 0..count {
+            let byte = buffer[index];
+            if previous_cr {
+                previous_cr = false;
+                if byte == b'\n' {
+                    continue;
+                }
+            }
+            if byte == b'\r' {
+                buffer[normalized] = b'\n';
+                normalized += 1;
+                previous_cr = true;
+            } else {
+                buffer[normalized] = byte;
+                normalized += 1;
+            }
+        }
+        kept.push(&buffer[..normalized]);
+    }
+    if let Some(live) = &mut live {
+        live.finish().await;
+    }
+    Ok(kept.finish())
+}
+
+/// The last `limit` bytes of `text`, starting on a character boundary (output tails for
+/// reports and evidence).
+pub fn tail_bytes(text: &str, limit: usize) -> &str {
+    if text.len() <= limit {
+        return text;
+    }
+    crate::text::tail(text, limit)
+}
+
+/// How [`run_command`] runs a command.
+pub struct RunOptions {
+    /// The child's whole environment: the command's own and inherited variables are
+    /// cleared first. [`RunOptions::new`] fills it from [`child_env`] (0008 §6); push
+    /// command-specific variables onto it.
+    pub env: Vec<(String, String)>,
+    /// Written to the child's stdin after it joined its process tree, then closed. `None`:
+    /// stdin is the null device.
+    pub stdin: Option<Vec<u8>>,
+    pub limit: Limit,
+    /// Receives output lines while the command runs.
+    pub progress: Option<Arc<Progress>>,
+    /// The command as text, for stall hints (`dotnet test`, `pytest`, …).
+    pub script: String,
+}
+
+impl RunOptions {
+    /// Allowlisted environment, no stdin, no live output.
+    pub fn new(limit: impl Into<Limit>) -> Self {
+        Self {
+            env: child_env(),
+            stdin: None,
+            limit: limit.into(),
+            progress: None,
+            script: String::new(),
+        }
+    }
+
+    pub fn env(mut self, key: impl Into<String>, value: impl Into<String>) -> Self {
+        self.env.push((key.into(), value.into()));
+        self
+    }
+
+    pub fn stdin(mut self, input: impl Into<Vec<u8>>) -> Self {
+        self.stdin = Some(input.into());
+        self
+    }
+
+    pub fn progress(mut self, progress: Arc<Progress>) -> Self {
+        self.progress = Some(progress);
+        self
+    }
+
+    pub fn script(mut self, script: impl Into<String>) -> Self {
+        self.script = script.into();
+        self
+    }
+}
+
+/// Runs `command` (program, arguments and working directory set by the caller) to its
+/// end, its limit, or cancellation. Its environment is replaced by `options.env`; stdout
+/// and stderr are captured (head and tail kept) and decoded; the whole process tree is
+/// killed on every exit path. `Err(Cancelled)` only for cancellation; a timeout or stall
+/// is reported in the output.
+pub async fn run_command(
+    mut command: Command,
+    options: RunOptions,
+    cancel: CancellationToken,
+) -> Result<CommandOutput> {
+    if cancel.is_cancelled() {
+        return Err(Error::Cancelled);
+    }
+    let RunOptions {
+        env,
+        stdin: input,
+        limit,
+        progress,
+        script,
+    } = options;
+    command
+        .stdin(if input.is_some() {
+            Stdio::piped()
+        } else {
+            Stdio::null()
+        })
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .kill_on_drop(true)
+        .env_clear()
+        .envs(env);
+    #[cfg(unix)]
+    command.process_group(0);
+    let mut child = command.spawn()?;
+    let tree = match ProcessTree::attach(&child) {
+        Ok(tree) => tree,
+        Err(err) => {
+            child.kill().await?;
+            return Err(err);
+        }
+    };
+    if let Some(input) = input {
+        use tokio::io::AsyncWriteExt;
+        let mut stdin = child
+            .stdin
+            .take()
+            .ok_or_else(|| Error::Tool("missing child stdin".into()))?;
+        tokio::select! {
+            _ = cancel.cancelled() => {
+                drop(tree);
+                child.kill().await?;
+                return Err(Error::Cancelled);
+            }
+            // A program that exits without reading its input closes the pipe: not an error.
+            _ = stdin.write_all(&input) => {}
+        }
+        drop(stdin);
+    }
+    let stdout = child
+        .stdout
+        .take()
+        .ok_or_else(|| Error::Tool("missing stdout".into()))?;
+    let stderr = child
+        .stderr
+        .take()
+        .ok_or_else(|| Error::Tool("missing stderr".into()))?;
+    // Drain both pipes even beyond the display cap, or a full pipe can deadlock wait().
+    let mut readers = tokio::task::JoinSet::new();
+    let live = |stderr| {
+        progress.clone().map(|progress| Live {
+            progress,
+            stderr,
+            pending: Vec::new(),
+            skip_lf: false,
+            latest_progress: None,
+            last_progress: None,
+            shown: 0,
+        })
+    };
+    let (out_live, err_live) = (live(false), live(true));
+    let seen = Arc::new(std::sync::atomic::AtomicU64::new(0));
+    let (out_seen, err_seen) = (seen.clone(), seen.clone());
+    readers.spawn(async move {
+        (
+            true,
+            capture_watched(stdout, out_live, STDOUT_LIMIT, Some(out_seen)).await,
+        )
+    });
+    readers.spawn(async move {
+        (
+            false,
+            capture_watched(stderr, err_live, STDERR_LIMIT, Some(err_seen)).await,
+        )
+    });
+    let mut cancelled = false;
+    let mut timed_out = false;
+    let started = Instant::now();
+    // `Duration::MAX`: no total limit.
+    let deadline = tokio::time::Instant::now().checked_add(limit.total);
+    // Idle watching needs samples of the tree; where there are none only `total` applies.
+    let mut idle = limit.idle.map(|idle| Watch::new(idle, started));
+    let mut stall: Option<Watch> = None;
+    let mut sampling = tokio::time::interval(SAMPLE_EVERY);
+    sampling.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+    let status = loop {
+        tokio::select! {
+            biased;
+            _ = cancel.cancelled() => { cancelled = true; break None },
+            _ = async {
+                match deadline {
+                    Some(deadline) => tokio::time::sleep_until(deadline).await,
+                    None => std::future::pending().await,
+                }
+            } => { timed_out = true; break None },
+            status = child.wait() => break Some(status?),
+            _ = sampling.tick(), if idle.is_some() || limit.status.is_some() => {
+                let now = Instant::now();
+                let mut quiet = None;
+                if let Some(watch) = &mut idle {
+                    match tree.sample() {
+                        Some(sample) => {
+                            let bytes = seen.load(std::sync::atomic::Ordering::Relaxed);
+                            if watch.observe(now, bytes, sample) {
+                                stall = idle.take();
+                                break None;
+                            }
+                            quiet = Some(watch.quiet_for(now));
+                        }
+                        None => idle = None,
+                    }
+                }
+                if let Some((progress, label)) = &limit.status {
+                    let state = match quiet {
+                        Some(quiet) if quiet >= SAMPLE_EVERY * 2 => {
+                            format!("已 {} 无活动", clock(quiet))
+                        }
+                        Some(_) => "活跃".to_owned(),
+                        None => String::new(),
+                    };
+                    let elapsed = clock(now.duration_since(started));
+                    let text = if state.is_empty() {
+                        format!("{label} · {elapsed}")
+                    } else {
+                        format!("{label} · {elapsed} · {state}")
+                    };
+                    progress.activity(text).await;
+                }
+            }
+        }
+    };
+    // Named before the tree goes: the processes still running are the stuck ones.
+    let stalled =
+        stall.map(|watch| watch.reason(Instant::now(), started, &script, &tree.processes()));
+    drop(tree);
+    if status.is_none() {
+        child.kill().await?;
+    }
+    let mut output = CommandOutput {
+        code: status.and_then(|status| status.code()),
+        stdout: String::new(),
+        stderr: String::new(),
+        truncated: false,
+        timed_out,
+        stalled,
+        encoding_warning: false,
+    };
+    let drain = async {
+        while let Some(joined) = readers.join_next().await {
+            let (stdout, result) =
+                joined.map_err(|err| Error::Tool(format!("output reader failed: {err}")))?;
+            let (bytes, truncated) = result?;
+            output.truncated |= truncated;
+            let (text, lossy) = crate::text_encoding::decode_output(&bytes);
+            output.encoding_warning |= lossy;
+            if stdout {
+                output.stdout = text;
+            } else {
+                output.stderr = text;
+            }
+        }
+        Ok::<_, Error>(())
+    };
+    tokio::time::timeout(Duration::from_secs(5), drain)
+        .await
+        .map_err(|_| Error::Tool("process output cleanup timed out".into()))??;
+    if cancelled {
+        return Err(Error::Cancelled);
+    }
+    Ok(output)
+}
+
+/// Owns the process tree of one command: dropping it kills every process in it.
+#[cfg(windows)]
+struct ProcessTree(windows_sys::Win32::Foundation::HANDLE);
+
+#[cfg(windows)]
+// The job handle is owned exclusively by this guard and only closed on drop.
+unsafe impl Send for ProcessTree {}
+
+#[cfg(windows)]
+impl ProcessTree {
+    fn attach(child: &tokio::process::Child) -> Result<Self> {
+        use windows_sys::Win32::{
+            Foundation::CloseHandle,
+            System::{
+                JobObjects::{
+                    AssignProcessToJobObject, CreateJobObjectW, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
+                    JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JobObjectExtendedLimitInformation,
+                    SetInformationJobObject,
+                },
+                Threading::{OpenProcess, PROCESS_SET_QUOTA, PROCESS_TERMINATE},
+            },
+        };
+        let pid = child
+            .id()
+            .ok_or_else(|| Error::Tool("child already exited".into()))?;
+        // All pointers refer to initialized local values; handles are checked and owned.
+        unsafe {
+            let job = CreateJobObjectW(std::ptr::null(), std::ptr::null());
+            if job.is_null() {
+                return Err(std::io::Error::last_os_error().into());
+            }
+            let guard = Self(job);
+            let mut limits: JOBOBJECT_EXTENDED_LIMIT_INFORMATION = std::mem::zeroed();
+            limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+            if SetInformationJobObject(
+                job,
+                JobObjectExtendedLimitInformation,
+                (&limits as *const JOBOBJECT_EXTENDED_LIMIT_INFORMATION).cast(),
+                std::mem::size_of_val(&limits) as u32,
+            ) == 0
+            {
+                return Err(std::io::Error::last_os_error().into());
+            }
+            let process = OpenProcess(PROCESS_SET_QUOTA | PROCESS_TERMINATE, 0, pid);
+            if process.is_null() {
+                return Err(std::io::Error::last_os_error().into());
+            }
+            let assigned = AssignProcessToJobObject(job, process);
+            let err = if assigned == 0 {
+                Some(std::io::Error::last_os_error())
+            } else {
+                None
+            };
+            CloseHandle(process);
+            if let Some(err) = err {
+                return Err(err.into());
+            }
+            Ok(guard)
+        }
+    }
+}
+
+#[cfg(windows)]
+impl ProcessTree {
+    /// CPU time and I/O of every process the job ever held (the job keeps the totals
+    /// of exited ones), and the processes alive now.
+    fn sample(&self) -> Option<TreeSample> {
+        use windows_sys::Win32::System::JobObjects::{
+            JOBOBJECT_BASIC_AND_IO_ACCOUNTING_INFORMATION,
+            JobObjectBasicAndIoAccountingInformation, QueryInformationJobObject,
+        };
+        // The out-pointer refers to a zeroed local of the size passed.
+        let info = unsafe {
+            let mut info: JOBOBJECT_BASIC_AND_IO_ACCOUNTING_INFORMATION = std::mem::zeroed();
+            let ok = QueryInformationJobObject(
+                self.0,
+                JobObjectBasicAndIoAccountingInformation,
+                (&mut info as *mut JOBOBJECT_BASIC_AND_IO_ACCOUNTING_INFORMATION).cast(),
+                std::mem::size_of_val(&info) as u32,
+                std::ptr::null_mut(),
+            );
+            (ok != 0).then_some(info)?
+        };
+        let ticks = (info.BasicInfo.TotalUserTime + info.BasicInfo.TotalKernelTime).max(0);
+        Some(TreeSample {
+            // 100-nanosecond units.
+            cpu: Duration::from_nanos(ticks as u64 * 100),
+            io: info.IoInfo.ReadOperationCount + info.IoInfo.WriteOperationCount,
+            pids: self.pids(),
+        })
+    }
+
+    fn pids(&self) -> Vec<u32> {
+        use windows_sys::Win32::System::JobObjects::{
+            JobObjectBasicProcessIdList, QueryInformationJobObject,
+        };
+        // `JOBOBJECT_BASIC_PROCESS_ID_LIST` with room for 1024 ids.
+        #[repr(C)]
+        struct List {
+            assigned: u32,
+            listed: u32,
+            ids: [usize; 1024],
+        }
+        let mut list = Box::new(List {
+            assigned: 0,
+            listed: 0,
+            ids: [0; 1024],
+        });
+        // The buffer is owned, initialized and as large as the length passed.
+        let ok = unsafe {
+            QueryInformationJobObject(
+                self.0,
+                JobObjectBasicProcessIdList,
+                (&mut *list as *mut List).cast(),
+                std::mem::size_of::<List>() as u32,
+                std::ptr::null_mut(),
+            )
+        };
+        if ok == 0 {
+            return Vec::new();
+        }
+        let count = (list.listed as usize).min(list.ids.len());
+        let mut pids: Vec<u32> = list.ids[..count].iter().map(|id| *id as u32).collect();
+        pids.sort_unstable();
+        pids
+    }
+
+    /// Name and CPU time of each process alive now, busiest first.
+    fn processes(&self) -> Vec<(u32, String, Duration)> {
+        use windows_sys::Win32::{
+            Foundation::{CloseHandle, FILETIME},
+            System::Threading::{
+                GetProcessTimes, OpenProcess, PROCESS_NAME_WIN32,
+                PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
+            },
+        };
+        let mut found = Vec::new();
+        for pid in self.pids() {
+            // The handle is checked, used for queries into local buffers, then closed.
+            unsafe {
+                let process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+                if process.is_null() {
+                    continue;
+                }
+                let mut path = [0_u16; 1024];
+                let mut length = path.len() as u32;
+                let name = if QueryFullProcessImageNameW(
+                    process,
+                    PROCESS_NAME_WIN32,
+                    path.as_mut_ptr(),
+                    &mut length,
+                ) != 0
+                {
+                    let full = String::from_utf16_lossy(&path[..length as usize]);
+                    full.rsplit(['\\', '/']).next().unwrap_or(&full).to_owned()
+                } else {
+                    format!("pid {pid}")
+                };
+                let zero = FILETIME {
+                    dwLowDateTime: 0,
+                    dwHighDateTime: 0,
+                };
+                let (mut created, mut exited, mut kernel, mut user) = (zero, zero, zero, zero);
+                let ticks = |time: FILETIME| {
+                    (u64::from(time.dwHighDateTime) << 32) | u64::from(time.dwLowDateTime)
+                };
+                let cpu =
+                    if GetProcessTimes(process, &mut created, &mut exited, &mut kernel, &mut user)
+                        != 0
+                    {
+                        Duration::from_nanos((ticks(kernel) + ticks(user)) * 100)
+                    } else {
+                        Duration::ZERO
+                    };
+                CloseHandle(process);
+                found.push((pid, name, cpu));
+            }
+        }
+        found.sort_by_key(|process| std::cmp::Reverse(process.2));
+        found
+    }
+}
+
+#[cfg(windows)]
+impl Drop for ProcessTree {
+    fn drop(&mut self) {
+        unsafe {
+            windows_sys::Win32::Foundation::CloseHandle(self.0);
+        }
+    }
+}
+
+#[cfg(unix)]
+struct ProcessTree(i32);
+
+#[cfg(unix)]
+impl ProcessTree {
+    fn attach(child: &tokio::process::Child) -> Result<Self> {
+        let pid = child
+            .id()
+            .ok_or_else(|| Error::Tool("child already exited".into()))?;
+        let pid = i32::try_from(pid).map_err(|_| Error::Tool("process id out of range".into()))?;
+        Ok(Self(pid))
+    }
+}
+
+/// The command's process group read from `/proc`: (pid, name, CPU time, I/O operations).
+#[cfg(target_os = "linux")]
+fn group_processes(group: i32) -> Option<Vec<(u32, String, Duration, u64)>> {
+    // Clock ticks per second of `utime`/`stime`; a plain query.
+    let hertz = match unsafe { libc::sysconf(libc::_SC_CLK_TCK) } {
+        hertz if hertz > 0 => hertz as u64,
+        _ => 100,
+    };
+    let mut found = Vec::new();
+    for entry in std::fs::read_dir("/proc").ok()?.flatten() {
+        let Some(pid) = entry
+            .file_name()
+            .to_str()
+            .and_then(|name| name.parse::<u32>().ok())
+        else {
+            continue;
+        };
+        let Ok(stat) = std::fs::read_to_string(format!("/proc/{pid}/stat")) else {
+            continue;
+        };
+        // `pid (name) state ppid pgrp …`: the name may hold spaces and parentheses.
+        let (Some(open), Some(close)) = (stat.find('('), stat.rfind(')')) else {
+            continue;
+        };
+        let fields: Vec<&str> = stat[close + 1..].split_whitespace().collect();
+        if fields.get(2).and_then(|pgrp| pgrp.parse::<i32>().ok()) != Some(group) {
+            continue;
+        }
+        let ticks = |at: usize| {
+            fields
+                .get(at)
+                .and_then(|v| v.parse::<u64>().ok())
+                .unwrap_or(0)
+        };
+        let cpu = Duration::from_millis((ticks(11) + ticks(12)) * 1000 / hertz);
+        let io = std::fs::read_to_string(format!("/proc/{pid}/io"))
+            .map(|text| {
+                text.lines()
+                    .filter_map(|line| {
+                        let (key, value) = line.split_once(':')?;
+                        matches!(key, "syscr" | "syscw")
+                            .then(|| value.trim().parse::<u64>().ok())?
+                    })
+                    .sum()
+            })
+            .unwrap_or(0);
+        found.push((pid, stat[open + 1..close].to_owned(), cpu, io));
+    }
+    Some(found)
+}
+
+#[cfg(unix)]
+impl ProcessTree {
+    #[cfg(target_os = "linux")]
+    fn sample(&self) -> Option<TreeSample> {
+        let processes = group_processes(self.0)?;
+        let mut pids: Vec<u32> = processes.iter().map(|(pid, ..)| *pid).collect();
+        pids.sort_unstable();
+        Some(TreeSample {
+            cpu: processes.iter().map(|(_, _, cpu, _)| *cpu).sum(),
+            io: processes.iter().map(|(.., io)| *io).sum(),
+            pids,
+        })
+    }
+
+    #[cfg(target_os = "linux")]
+    fn processes(&self) -> Vec<(u32, String, Duration)> {
+        let mut found: Vec<_> = group_processes(self.0)
+            .unwrap_or_default()
+            .into_iter()
+            .map(|(pid, name, cpu, _)| (pid, name, cpu))
+            .collect();
+        found.sort_by_key(|process| std::cmp::Reverse(process.2));
+        found
+    }
+
+    /// No `/proc`: idle watching is off and only the total limit applies.
+    #[cfg(not(target_os = "linux"))]
+    fn sample(&self) -> Option<TreeSample> {
+        None
+    }
+
+    #[cfg(not(target_os = "linux"))]
+    fn processes(&self) -> Vec<(u32, String, Duration)> {
+        Vec::new()
+    }
+}
+
+#[cfg(unix)]
+impl Drop for ProcessTree {
+    fn drop(&mut self) {
+        // Negative PID addresses only the process group created for this command.
+        unsafe {
+            libc::kill(-self.0, libc::SIGKILL);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn byte_tails_start_on_a_character() {
+        assert_eq!(tail_bytes("ab界cd", 4), "cd");
+        assert_eq!(tail_bytes("ab界cd", 5), "界cd");
+        assert_eq!(tail_bytes("abc", 10), "abc");
+    }
+
+    #[test]
+    fn long_output_keeps_head_and_tail_at_line_boundaries() {
+        let mut kept = HeadTail::new(100);
+        let text: String = (0..50).map(|n| format!("line {n:02}\n")).collect();
+        kept.push(text.as_bytes());
+        let (bytes, truncated) = kept.finish();
+        let out = String::from_utf8(bytes).unwrap();
+        assert!(truncated);
+        assert!(out.starts_with("line 00\n"), "{out}");
+        assert!(out.ends_with("line 49\n"), "{out}");
+        assert!(out.contains("bytes omitted"), "{out}");
+        assert!(
+            out.lines()
+                .all(|line| line.starts_with("line ") || line.starts_with("[..."))
+        );
+        let mut small = HeadTail::new(100);
+        small.push(b"short\n");
+        assert_eq!(small.finish(), (b"short\n".to_vec(), false));
+    }
+
+    #[test]
+    fn idleness_counts_from_the_last_sign_of_work() {
+        let start = Instant::now();
+        let at = |seconds: u64| start + Duration::from_secs(seconds);
+        let tree = |cpu_ms: u64, io: u64, pids: &[u32]| TreeSample {
+            cpu: Duration::from_millis(cpu_ms),
+            io,
+            pids: pids.to_vec(),
+        };
+        let mut watch = Watch::new(Duration::from_secs(10), start);
+        assert!(!watch.observe(at(0), 0, tree(100, 5, &[1])));
+        // Each kind of work resets the clock: output, CPU, I/O, a process starting.
+        assert!(!watch.observe(at(8), 10, tree(100, 5, &[1])));
+        assert!(!watch.observe(at(16), 10, tree(400, 5, &[1])));
+        assert!(!watch.observe(at(24), 10, tree(400, 9, &[1])));
+        assert!(!watch.observe(at(32), 10, tree(400, 9, &[1, 2])));
+        // Scheduling noise of a waiting process is no work.
+        assert!(!watch.observe(at(38), 10, tree(420, 9, &[1, 2])));
+        assert!(watch.observe(at(42), 10, tree(430, 9, &[1, 2])));
+        let reason = watch.reason(
+            at(42),
+            start,
+            "dotnet test",
+            &[(2, "testhost.exe".into(), Duration::from_secs(41))],
+        );
+        assert!(
+            reason.contains("已运行 42s，最近 10s 没有任何活动"),
+            "{reason}"
+        );
+        assert!(reason.contains("0.03s"), "{reason}");
+        assert!(reason.contains("最后一次输出在 34s 前"), "{reason}");
+        assert!(
+            reason.contains("testhost.exe（pid 2，CPU 共 41.0s）"),
+            "{reason}"
+        );
+        assert!(reason.contains("--blame-hang-timeout"), "{reason}");
+        assert_eq!(clock(Duration::from_secs(372)), "6m12s");
+        assert_eq!(clock(Duration::from_secs(3720)), "1h02m");
+    }
+
+    /// A shell command for the tests: PowerShell on Windows, sh elsewhere.
+    fn shell_command(windows: &str, unix: &str) -> (Command, String) {
+        let dir = std::env::temp_dir();
+        if cfg!(windows) {
+            let mut command = Command::new("powershell");
+            command
+                .args([
+                    "-NoLogo",
+                    "-NoProfile",
+                    "-NonInteractive",
+                    "-Command",
+                    windows,
+                ])
+                .current_dir(dir);
+            (command, windows.to_owned())
+        } else {
+            let mut command = Command::new("sh");
+            command.args(["-c", unix]).current_dir(dir);
+            (command, unix.to_owned())
+        }
+    }
+
+    /// Runs `windows` (PowerShell) or `unix` (sh) with an idle limit of `idle`.
+    #[cfg(any(windows, target_os = "linux"))]
+    async fn watched(windows: &str, unix: &str, idle: Duration) -> CommandOutput {
+        let (command, script) = shell_command(windows, unix);
+        run_command(
+            command,
+            RunOptions::new(Limit::watched(Duration::from_secs(60), idle)).script(script),
+            CancellationToken::new(),
+        )
+        .await
+        .unwrap()
+    }
+
+    #[cfg(any(windows, target_os = "linux"))]
+    #[tokio::test]
+    async fn a_command_that_does_nothing_is_stopped_with_the_reason() {
+        let started = Instant::now();
+        let output = watched(
+            "Start-Sleep -Seconds 30",
+            "sleep 30",
+            Duration::from_secs(2),
+        )
+        .await;
+        let reason = output.stalled.expect("stalled");
+        assert!(started.elapsed() < Duration::from_secs(20), "{reason}");
+        assert!(!output.timed_out && output.code.is_none(), "{reason}");
+        assert!(
+            reason.contains("没有任何活动") && reason.contains("仍在运行："),
+            "{reason}"
+        );
+        let name = if cfg!(windows) { "powershell" } else { "sleep" };
+        assert!(reason.to_lowercase().contains(name), "{reason}");
+    }
+
+    #[cfg(any(windows, target_os = "linux"))]
+    #[tokio::test]
+    async fn quiet_work_and_steady_output_are_not_stopped() {
+        // Four seconds of CPU without a byte of output, against an idle limit of one.
+        let busy = watched(
+            "$end = (Get-Date).AddSeconds(4); while ((Get-Date) -lt $end) {}; 'done'",
+            "end=$(( $(date +%s) + 4 )); while [ \"$(date +%s)\" -lt \"$end\" ]; do :; done; echo done",
+            Duration::from_secs(1),
+        )
+        .await;
+        assert!(busy.stalled.is_none(), "{:?}", busy.stalled);
+        assert_eq!(busy.code, Some(0), "{}", busy.stderr);
+        assert!(busy.stdout.contains("done"));
+        // A line every half second for four seconds, idle otherwise.
+        let chatty = watched(
+            "1..8 | ForEach-Object { Write-Output $_; Start-Sleep -Milliseconds 500 }",
+            "for i in 1 2 3 4 5 6 7 8; do echo $i; sleep 0.5; done",
+            Duration::from_millis(1500),
+        )
+        .await;
+        assert!(chatty.stalled.is_none(), "{:?}", chatty.stalled);
+        assert_eq!(chatty.code, Some(0), "{}", chatty.stderr);
+    }
+
+    #[tokio::test]
+    async fn the_child_sees_only_the_allowlisted_environment() {
+        let (command, _) = shell_command(
+            "Write-Output \"[$env:CL_INFRA_SECRET_TEST][$env:CL_INFRA_PLAIN][$env:CL_SET]\"",
+            "echo \"[$CL_INFRA_SECRET_TEST][$CL_INFRA_PLAIN][$CL_SET]\"",
+        );
+        let mut command = command;
+        // Inherited by default; run_command must clear it.
+        command.env("CL_INFRA_PLAIN", "leaked");
+        let options = RunOptions {
+            env: build_child_env(
+                &EnvPolicy {
+                    extra: vec!["CL_INFRA_SECRET_TEST".into()],
+                    ..EnvPolicy::default()
+                },
+                [
+                    ("PATH".to_owned(), std::env::var("PATH").unwrap_or_default()),
+                    (
+                        "SystemRoot".to_owned(),
+                        std::env::var("SystemRoot").unwrap_or_default(),
+                    ),
+                    ("CL_INFRA_SECRET_TEST".to_owned(), "x".to_owned()),
+                ],
+            ),
+            ..RunOptions::new(Duration::from_secs(60))
+        }
+        .env("CL_SET", "set");
+        let output = run_command(command, options, CancellationToken::new())
+            .await
+            .unwrap();
+        assert_eq!(output.code, Some(0), "{}", output.stderr);
+        assert!(output.stdout.contains("[][][set]"), "{}", output.stdout);
+    }
+
+    #[tokio::test]
+    async fn timeouts_and_cancellation_kill_the_command() {
+        let (command, _) = shell_command("Start-Sleep -Seconds 30", "sleep 30");
+        let started = Instant::now();
+        let output = run_command(
+            command,
+            RunOptions::new(Duration::from_secs(1)),
+            CancellationToken::new(),
+        )
+        .await
+        .unwrap();
+        assert!(output.timed_out && output.code.is_none());
+        assert!(started.elapsed() < Duration::from_secs(15));
+        let (command, _) = shell_command("Start-Sleep -Seconds 30", "sleep 30");
+        let cancel = CancellationToken::new();
+        let trigger = cancel.clone();
+        tokio::spawn(async move {
+            tokio::time::sleep(Duration::from_millis(500)).await;
+            trigger.cancel();
+        });
+        let started = Instant::now();
+        let result = run_command(command, RunOptions::new(Duration::from_secs(60)), cancel).await;
+        assert!(matches!(result, Err(Error::Cancelled)));
+        assert!(started.elapsed() < Duration::from_secs(15));
+    }
+
+    #[tokio::test]
+    async fn stdin_is_delivered_and_crlf_normalized() {
+        let (command, _) = shell_command("[Console]::In.ReadToEnd()", "cat");
+        let output = run_command(
+            command,
+            RunOptions::new(Duration::from_secs(60)).stdin(b"a\r\nb\n".to_vec()),
+            CancellationToken::new(),
+        )
+        .await
+        .unwrap();
+        assert_eq!(output.code, Some(0), "{}", output.stderr);
+        assert_eq!(output.stdout.trim_end(), "a\nb");
+    }
+}

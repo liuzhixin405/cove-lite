@@ -1,0 +1,10 @@
+id = "cove-trust-turn-minutes"
+repo = "cove"
+commit = "1b4224f3785bbca63a402b19091f29bd30f527d1"
+category = "bugfix"
+files_touched = 1
+split = "dev"
+setup = [["cargo", "test", "--offline", "--lib", "--no-run"]]
+check = [["cargo", "test", "--offline", "--lib", "config::trust"]]
+judge = [["cargo", "test", "--offline", "--test", "hidden_trust_turn_minutes"]]
+timeout_minutes = 30

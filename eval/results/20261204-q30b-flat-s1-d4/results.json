@@ -1,0 +1,700 @@
+{
+  "schema_version": 1,
+  "info": {
+    "runner_version": "0.1.0",
+    "agent": "command:[\"D:\\\\github\\\\cove-lite\\\\target-eval\\\\bin6\\\\cove-lite.exe\",\"run\",\"--workspace\",\"{workdir}\",\"--prompt-file\",\"{prompt_file}\",\"--data-dir\",\"{data_dir}\",\"--seed\",\"{seed}\",\"--window\",\"{window}\",\"--mode\",\"eval\",\"--non-interactive\",\"--schema\",\"flat\"]",
+    "tiers": [
+      {
+        "label": "32k",
+        "window": 32768
+      }
+    ],
+    "seeds": [
+      "1"
+    ],
+    "repeat": 1,
+    "tasks_dir": "D:\\github\\cove-lite\\eval\\tasks",
+    "repos_file": "D:\\github\\cove-lite\\eval\\repos.toml",
+    "tasks": [
+      "cove-classify-rewrite-tests",
+      "cove-critical-paths",
+      "cove-live-output",
+      "cove-model-next",
+      "cove-trust-turn-minutes"
+    ],
+    "extra_env": [
+      "CARGO_TARGET_DIR"
+    ],
+    "agent_timeout_secs": null,
+    "check_timeout_secs": 600.0,
+    "started_at": "2026-12-04T10:12:11Z",
+    "finished_at": "2026-12-04T11:07:35Z"
+  },
+  "invalid_ratio": 0.0,
+  "void": false,
+  "records": [
+    {
+      "task": "cove-classify-rewrite-tests",
+      "category": "test",
+      "files_touched": 1,
+      "split": "dev",
+      "tier": "32k",
+      "window": 32768,
+      "seed": "1",
+      "repeat": 0,
+      "agent": "command:[\"D:\\\\github\\\\cove-lite\\\\target-eval\\\\bin6\\\\cove-lite.exe\",\"run\",\"--workspace\",\"{workdir}\",\"--prompt-file\",\"{prompt_file}\",\"--data-dir\",\"{data_dir}\",\"--seed\",\"{seed}\",\"--window\",\"{window}\",\"--mode\",\"eval\",\"--non-interactive\",\"--schema\",\"flat\"]",
+      "verdict": "fail",
+      "invalid_reason": null,
+      "agent_argv": [
+        "D:\\github\\cove-lite\\target-eval\\bin6\\cove-lite.exe",
+        "run",
+        "--workspace",
+        "C:\\WINDOWS\\TEMP\\cl-eval\\cove-classify-rewrite-tests-39020-401589900-0\\wt",
+        "--prompt-file",
+        "C:\\WINDOWS\\TEMP\\cl-eval\\cove-classify-rewrite-tests-39020-401589900-0\\prompt.md",
+        "--data-dir",
+        "C:\\WINDOWS\\TEMP\\cl-eval\\cove-classify-rewrite-tests-39020-401589900-0\\data",
+        "--seed",
+        "1",
+        "--window",
+        "32768",
+        "--mode",
+        "eval",
+        "--non-interactive",
+        "--schema",
+        "flat"
+      ],
+      "agent_exit_code": 0,
+      "agent_timed_out": false,
+      "agent_secs": 470.7889532,
+      "total_secs": 683.7982669,
+      "setup": [
+        {
+          "argv": [
+            "cargo",
+            "test",
+            "--offline",
+            "--lib",
+            "--no-run"
+          ],
+          "exit_code": 0,
+          "timed_out": false,
+          "secs": 46.4175336,
+          "log": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-flat-s1-d4\\runs\\cove-classify-rewrite-tests\\32k\\0-1\\02-setup.log",
+          "output_tail": "   Compiling cove v0.3.3 (C:\\WINDOWS\\TEMP\\cl-eval\\cove-classify-rewrite-tests-39020-401589900-0\\wt)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 46.21s\n  Executable unittests src\\lib.rs (D:\\github\\cove-lite\\target-eval\\task-target\\debug\\deps\\cove-5afb60d09b4bb9c9.exe)\n"
+        }
+      ],
+      "judge": [
+        {
+          "argv": [
+            "cargo",
+            "run",
+            "--offline",
+            "--quiet",
+            "--manifest-path",
+            "eval_mutants/Cargo.toml",
+            "--",
+            "eval_mutants/mutants",
+            "--",
+            "cargo",
+            "test",
+            "--offline",
+            "--lib",
+            "safety::permission"
+          ],
+          "exit_code": 1,
+          "timed_out": false,
+          "secs": 127.9771558,
+          "log": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-flat-s1-d4\\runs\\cove-classify-rewrite-tests\\32k\\0-1\\05-judge.log",
+          "output_tail": "eval_mutants: baseline: cargo test --offline --lib safety::permission\neval_mutants: baseline passed\neval_mutants: 01-cargo-fmt.txt: SURVIVED (tests still pass)\neval_mutants: 02-clippy-fix.txt: SURVIVED (tests still pass)\neval_mutants: 03-gofmt-w.txt: SURVIVED (tests still pass)\neval_mutants: 04-rustfmt-check.txt: SURVIVED (tests still pass)\neval_mutants: 05-go-vet.txt: SURVIVED (tests still pass)\neval_mutants: FAIL: 5 of 5 mutants not killed: 01-cargo-fmt.txt, 02-clippy-fix.txt, 03-gofmt-w.txt, 04-rustfmt-check.txt, 05-go-vet.txt\n"
+        }
+      ],
+      "check": [
+        {
+          "argv": [
+            "cargo",
+            "test",
+            "--offline",
+            "--lib",
+            "safety::permission"
+          ],
+          "exit_code": 0,
+          "timed_out": false,
+          "secs": 36.3191614,
+          "log": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-flat-s1-d4\\runs\\cove-classify-rewrite-tests\\32k\\0-1\\06-check.log",
+          "output_tail": "ermission::safety::tests::warns_on_risky_commands ... ok\ntest safety::permission::shell::tests::posix_substitution_and_heredoc ... ok\ntest safety::permission::shell::tests::runners_are_stripped ... ok\ntest safety::permission::shell::tests::powershell_quotes_blocks_and_escapes ... ok\ntest safety::permission::classify::tests::reading_commands_from_real_sessions_need_no_approval ... ok\ntest safety::permission::tests::approval_replies_take_chinese_words_and_denial_reasons ... ok\ntest safety::permission::tests::deny_rules_win_over_bypass_and_allow_rules_over_ask ... ok\ntest safety::permission::classify::tests::local_git_steps_need_no_approval_but_push_and_forcing_do ... ok\ntest safety::permission::tests::plan_origins ... ok\ntest safety::permission::safety::tests::blocks_catastrophic_commands ... ok\ntest safety::permission::tests::modes_follow_the_go_order ... ok\ntest safety::permission::tests::this_session_choice_stops_asking_and_names_what_it_covers ... ok\ntest safety::permission::tests::help_query_session_approval_covers_binaries_in_that_directory ... ok\ntest safety::permission::tests::executable_session_approval_reuses_only_the_same_program_path ... ok\ntest safety::permission::tests::local_completion_session_approval_allows_new_prompts_to_the_same_target ... ok\ntest safety::permission::tests::exact_session_approval_reuses_only_the_identical_compound_command ... ok\ntest safety::permission::policy::tests::remembered_native_executable_scope_is_path_bound_and_excludes_shell_scripts ... ok\ntest safety::permission::safety::tests::finds_and_masks_secrets ... ok\ntest safety::permission::policy::tests::opaque_shell_commands_can_only_be_remembered_as_the_exact_secret_free_line ... ok\ntest safety::permission::policy::tests::executable_help_approval_covers_only_read_only_queries_in_the_same_directory ... ok\ntest safety::permission::policy::tests::remembered_rules_and_storage ... ok\n\ntest result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 234 filtered out; finished in 0.04s\n\n"
+        }
+      ],
+      "diff_file": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-flat-s1-d4\\runs\\cove-classify-rewrite-tests\\32k\\0-1\\agent.diff",
+      "diff_bytes": 0,
+      "events_file": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-flat-s1-d4\\runs\\cove-classify-rewrite-tests\\32k\\0-1\\events.jsonl",
+      "run_dir": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-flat-s1-d4\\runs\\cove-classify-rewrite-tests\\32k\\0-1",
+      "worktree": "C:\\WINDOWS\\TEMP\\cl-eval\\cove-classify-rewrite-tests-39020-401589900-0\\wt",
+      "cleanup_ok": true,
+      "cleanup_error": null,
+      "metrics": {
+        "events": 84,
+        "events_parse_errors": 0,
+        "model_calls": 23,
+        "model_calls_by_stage": {
+          "execute": 13,
+          "locate": 10
+        },
+        "input_tokens": 124405,
+        "output_tokens": 4569,
+        "max_input_tokens": 9946,
+        "count_error": {
+          "n": 23,
+          "min": 1.0,
+          "median": 1.0,
+          "max": 1.0
+        },
+        "cache_hit_ratio": 0.7473815361118926,
+        "cache_hit_ratio_same_step": 0.7550766575286831,
+        "cache_hit_ratio_cross_stage": 0.029365079365079365,
+        "format_errors": 0,
+        "stops": {},
+        "edit_exact": 0,
+        "edit_whitespace": 0,
+        "edit_failed": 1,
+        "stale_read": 0,
+        "actions": 23,
+        "actions_with_notes": 1,
+        "actions_with_verify": 1,
+        "actions_with_finish": 0,
+        "note_calls": 1,
+        "step_done_calls": 1,
+        "agent_outcome": "passed",
+        "last_stage": "done",
+        "last_stop_reason": null,
+        "schema": "flat",
+        "checks": 2,
+        "checks_passed": 2
+      }
+    },
+    {
+      "task": "cove-critical-paths",
+      "category": "bugfix",
+      "files_touched": 2,
+      "split": "holdout",
+      "tier": "32k",
+      "window": 32768,
+      "seed": "1",
+      "repeat": 0,
+      "agent": "command:[\"D:\\\\github\\\\cove-lite\\\\target-eval\\\\bin6\\\\cove-lite.exe\",\"run\",\"--workspace\",\"{workdir}\",\"--prompt-file\",\"{prompt_file}\",\"--data-dir\",\"{data_dir}\",\"--seed\",\"{seed}\",\"--window\",\"{window}\",\"--mode\",\"eval\",\"--non-interactive\",\"--schema\",\"flat\"]",
+      "verdict": "fail",
+      "invalid_reason": null,
+      "agent_argv": [
+        "D:\\github\\cove-lite\\target-eval\\bin6\\cove-lite.exe",
+        "run",
+        "--workspace",
+        "C:\\WINDOWS\\TEMP\\cl-eval\\cove-critical-paths-39020-207758100-2\\wt",
+        "--prompt-file",
+        "C:\\WINDOWS\\TEMP\\cl-eval\\cove-critical-paths-39020-207758100-2\\prompt.md",
+        "--data-dir",
+        "C:\\WINDOWS\\TEMP\\cl-eval\\cove-critical-paths-39020-207758100-2\\data",
+        "--seed",
+        "1",
+        "--window",
+        "32768",
+        "--mode",
+        "eval",
+        "--non-interactive",
+        "--schema",
+        "flat"
+      ],
+      "agent_exit_code": 3,
+      "agent_timed_out": false,
+      "agent_secs": 658.1132473,
+      "total_secs": 745.0956613,
+      "setup": [
+        {
+          "argv": [
+            "cargo",
+            "test",
+            "--offline",
+            "--lib",
+            "--no-run"
+          ],
+          "exit_code": 0,
+          "timed_out": false,
+          "secs": 49.3039056,
+          "log": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-flat-s1-d4\\runs\\cove-critical-paths\\32k\\0-1\\02-setup.log",
+          "output_tail": "   Compiling cove v0.3.3 (C:\\WINDOWS\\TEMP\\cl-eval\\cove-critical-paths-39020-207758100-2\\wt)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 49.08s\n  Executable unittests src\\lib.rs (D:\\github\\cove-lite\\target-eval\\task-target\\debug\\deps\\cove-5afb60d09b4bb9c9.exe)\n"
+        }
+      ],
+      "judge": [
+        {
+          "argv": [
+            "cargo",
+            "test",
+            "--offline",
+            "--test",
+            "hidden_critical_paths"
+          ],
+          "exit_code": 101,
+          "timed_out": false,
+          "secs": 35.3489278,
+          "log": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-flat-s1-d4\\runs\\cove-critical-paths\\32k\\0-1\\05-judge.log",
+          "output_tail": "   Compiling cove v0.3.3 (C:\\WINDOWS\\TEMP\\cl-eval\\cove-critical-paths-39020-207758100-2\\wt)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 33.31s\n     Running tests\\hidden_critical_paths.rs (D:\\github\\cove-lite\\target-eval\\task-target\\debug\\deps\\hidden_critical_paths-be3578baa0195a2f.exe)\n\nrunning 4 tests\ntest sort_compress_program_is_not_read_only ... ok\ntest projects_inside_user_writable_roots_stay_deletable ... ok\ntest contents_of_system_directories_are_critical ... FAILED\ntest unc_share_roots_are_critical ... FAILED\n\nfailures:\n\n---- contents_of_system_directories_are_critical stdout ----\n\nthread 'contents_of_system_directories_are_critical' (53840) panicked at tests\\hidden_critical_paths.rs:22:9:\n/etc/ssh should be critical\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- unc_share_roots_are_critical stdout ----\n\nthread 'unc_share_roots_are_critical' (31728) panicked at tests\\hidden_critical_paths.rs:32:5:\nassertion failed: !critical_path(\"\\\\\\\\fileserver\\\\share\\\\project\")\n\n\nfailures:\n    contents_of_system_directories_are_critical\n    unc_share_roots_are_critical\n\ntest result: FAILED. 2 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `--test hidden_critical_paths`\n"
+        }
+      ],
+      "check": [
+        {
+          "argv": [
+            "cargo",
+            "test",
+            "--offline",
+            "--lib",
+            "safety::permission"
+          ],
+          "exit_code": 0,
+          "timed_out": false,
+          "secs": 0.5580377,
+          "log": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-flat-s1-d4\\runs\\cove-critical-paths\\32k\\0-1\\06-check.log",
+          "output_tail": "::permission::shell::tests::hidden_characters_are_opaque_and_removed ... ok\ntest safety::permission::shell::tests::posix_quotes_operators_and_redirects ... ok\ntest safety::permission::shell::tests::posix_substitution_and_heredoc ... ok\ntest safety::permission::shell::tests::powershell_quotes_blocks_and_escapes ... ok\ntest safety::permission::shell::tests::runners_are_stripped ... ok\ntest safety::permission::safety::tests::blocks_catastrophic_commands ... ok\ntest safety::permission::tests::approval_replies_take_chinese_words_and_denial_reasons ... ok\ntest safety::permission::tests::deny_rules_win_over_bypass_and_allow_rules_over_ask ... ok\ntest safety::permission::tests::modes_follow_the_go_order ... ok\ntest safety::permission::tests::plan_origins ... ok\ntest safety::permission::tests::this_session_choice_stops_asking_and_names_what_it_covers ... ok\ntest safety::permission::tests::executable_session_approval_reuses_only_the_same_program_path ... ok\ntest safety::permission::tests::help_query_session_approval_covers_binaries_in_that_directory ... ok\ntest safety::permission::classify::tests::local_git_steps_need_no_approval_but_push_and_forcing_do ... ok\ntest safety::permission::tests::exact_session_approval_reuses_only_the_identical_compound_command ... ok\ntest safety::permission::safety::tests::finds_and_masks_secrets ... ok\ntest safety::permission::policy::tests::remembered_native_executable_scope_is_path_bound_and_excludes_shell_scripts ... ok\ntest safety::permission::policy::tests::opaque_shell_commands_can_only_be_remembered_as_the_exact_secret_free_line ... ok\ntest safety::permission::policy::tests::executable_help_approval_covers_only_read_only_queries_in_the_same_directory ... ok\ntest safety::permission::tests::local_completion_session_approval_allows_new_prompts_to_the_same_target ... ok\ntest safety::permission::policy::tests::remembered_rules_and_storage ... ok\n\ntest result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 234 filtered out; finished in 0.01s\n\n"
+        }
+      ],
+      "diff_file": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-flat-s1-d4\\runs\\cove-critical-paths\\32k\\0-1\\agent.diff",
+      "diff_bytes": 1797,
+      "events_file": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-flat-s1-d4\\runs\\cove-critical-paths\\32k\\0-1\\events.jsonl",
+      "run_dir": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-flat-s1-d4\\runs\\cove-critical-paths\\32k\\0-1",
+      "worktree": "C:\\WINDOWS\\TEMP\\cl-eval\\cove-critical-paths-39020-207758100-2\\wt",
+      "cleanup_ok": true,
+      "cleanup_error": null,
+      "metrics": {
+        "events": 122,
+        "events_parse_errors": 0,
+        "model_calls": 28,
+        "model_calls_by_stage": {
+          "execute": 16,
+          "locate": 12
+        },
+        "input_tokens": 166709,
+        "output_tokens": 7652,
+        "max_input_tokens": 9178,
+        "count_error": {
+          "n": 28,
+          "min": 1.0,
+          "median": 1.0,
+          "max": 1.0
+        },
+        "cache_hit_ratio": 0.8201656779178089,
+        "cache_hit_ratio_same_step": 0.8358392048314042,
+        "cache_hit_ratio_cross_stage": 0.018853503184713377,
+        "format_errors": 1,
+        "stops": {
+          "action_limit": 1
+        },
+        "edit_exact": 4,
+        "edit_whitespace": 0,
+        "edit_failed": 2,
+        "stale_read": 0,
+        "actions": 27,
+        "actions_with_notes": 3,
+        "actions_with_verify": 6,
+        "actions_with_finish": 0,
+        "note_calls": 3,
+        "step_done_calls": 0,
+        "agent_outcome": "stopped",
+        "last_stage": "stopped",
+        "last_stop_reason": "action_limit",
+        "schema": "flat",
+        "checks": 4,
+        "checks_passed": 3
+      }
+    },
+    {
+      "task": "cove-live-output",
+      "category": "feature",
+      "files_touched": 5,
+      "split": "holdout",
+      "tier": "32k",
+      "window": 32768,
+      "seed": "1",
+      "repeat": 0,
+      "agent": "command:[\"D:\\\\github\\\\cove-lite\\\\target-eval\\\\bin6\\\\cove-lite.exe\",\"run\",\"--workspace\",\"{workdir}\",\"--prompt-file\",\"{prompt_file}\",\"--data-dir\",\"{data_dir}\",\"--seed\",\"{seed}\",\"--window\",\"{window}\",\"--mode\",\"eval\",\"--non-interactive\",\"--schema\",\"flat\"]",
+      "verdict": "fail",
+      "invalid_reason": null,
+      "agent_argv": [
+        "D:\\github\\cove-lite\\target-eval\\bin6\\cove-lite.exe",
+        "run",
+        "--workspace",
+        "C:\\WINDOWS\\TEMP\\cl-eval\\cove-live-output-39020-306953400-4\\wt",
+        "--prompt-file",
+        "C:\\WINDOWS\\TEMP\\cl-eval\\cove-live-output-39020-306953400-4\\prompt.md",
+        "--data-dir",
+        "C:\\WINDOWS\\TEMP\\cl-eval\\cove-live-output-39020-306953400-4\\data",
+        "--seed",
+        "1",
+        "--window",
+        "32768",
+        "--mode",
+        "eval",
+        "--non-interactive",
+        "--schema",
+        "flat"
+      ],
+      "agent_exit_code": 3,
+      "agent_timed_out": false,
+      "agent_secs": 953.7310382,
+      "total_secs": 992.1961778,
+      "setup": [
+        {
+          "argv": [
+            "cargo",
+            "test",
+            "--offline",
+            "--lib",
+            "--no-run"
+          ],
+          "exit_code": 0,
+          "timed_out": false,
+          "secs": 36.0535803,
+          "log": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-flat-s1-d4\\runs\\cove-live-output\\32k\\0-1\\02-setup.log",
+          "output_tail": "   Compiling cove v0.3.3 (C:\\WINDOWS\\TEMP\\cl-eval\\cove-live-output-39020-306953400-4\\wt)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 35.95s\n  Executable unittests src\\lib.rs (D:\\github\\cove-lite\\target-eval\\task-target\\debug\\deps\\cove-5afb60d09b4bb9c9.exe)\n"
+        }
+      ],
+      "judge": [
+        {
+          "argv": [
+            "cargo",
+            "test",
+            "--offline",
+            "--test",
+            "hidden_live_output"
+          ],
+          "exit_code": 101,
+          "timed_out": false,
+          "secs": 0.759329,
+          "log": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-flat-s1-d4\\runs\\cove-live-output\\32k\\0-1\\05-judge.log",
+          "output_tail": "   Compiling cove v0.3.3 (C:\\WINDOWS\\TEMP\\cl-eval\\cove-live-output-39020-306953400-4\\wt)\nerror: unexpected closing delimiter: `}`\n   --> src\\config\\mod.rs:766:1\n    |\n691 | pub struct Settings {\n    |                     - this opening brace...\n...\n754 | }\n    | - ...matches this closing brace\n...\n766 | }\n    | ^ unexpected closing delimiter\n\nerror: could not compile `cove` (lib) due to 1 previous error\n"
+        }
+      ],
+      "check": [
+        {
+          "argv": [
+            "cargo",
+            "build",
+            "--offline"
+          ],
+          "exit_code": 101,
+          "timed_out": false,
+          "secs": 0.7100748,
+          "log": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-flat-s1-d4\\runs\\cove-live-output\\32k\\0-1\\06-check.log",
+          "output_tail": "   Compiling cove v0.3.3 (C:\\WINDOWS\\TEMP\\cl-eval\\cove-live-output-39020-306953400-4\\wt)\nerror: unexpected closing delimiter: `}`\n   --> src\\config\\mod.rs:766:1\n    |\n691 | pub struct Settings {\n    |                     - this opening brace...\n...\n754 | }\n    | - ...matches this closing brace\n...\n766 | }\n    | ^ unexpected closing delimiter\n\nerror: could not compile `cove` (lib) due to 1 previous error\n"
+        }
+      ],
+      "diff_file": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-flat-s1-d4\\runs\\cove-live-output\\32k\\0-1\\agent.diff",
+      "diff_bytes": 1209,
+      "events_file": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-flat-s1-d4\\runs\\cove-live-output\\32k\\0-1\\events.jsonl",
+      "run_dir": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-flat-s1-d4\\runs\\cove-live-output\\32k\\0-1",
+      "worktree": "C:\\WINDOWS\\TEMP\\cl-eval\\cove-live-output-39020-306953400-4\\wt",
+      "cleanup_ok": true,
+      "cleanup_error": null,
+      "metrics": {
+        "events": 108,
+        "events_parse_errors": 0,
+        "model_calls": 28,
+        "model_calls_by_stage": {
+          "execute": 16,
+          "locate": 12
+        },
+        "input_tokens": 249478,
+        "output_tokens": 7463,
+        "max_input_tokens": 15323,
+        "count_error": {
+          "n": 28,
+          "min": 1.0,
+          "median": 1.0,
+          "max": 1.0
+        },
+        "cache_hit_ratio": 0.7999703380658816,
+        "cache_hit_ratio_same_step": 0.8254256648815091,
+        "cache_hit_ratio_cross_stage": 0.018082322150844633,
+        "format_errors": 0,
+        "stops": {
+          "action_limit": 1
+        },
+        "edit_exact": 2,
+        "edit_whitespace": 0,
+        "edit_failed": 1,
+        "stale_read": 0,
+        "actions": 28,
+        "actions_with_notes": 3,
+        "actions_with_verify": 5,
+        "actions_with_finish": 0,
+        "note_calls": 2,
+        "step_done_calls": 0,
+        "agent_outcome": "stopped",
+        "last_stage": "stopped",
+        "last_stop_reason": "action_limit",
+        "schema": "flat",
+        "checks": 2,
+        "checks_passed": 0
+      }
+    },
+    {
+      "task": "cove-model-next",
+      "category": "feature",
+      "files_touched": 2,
+      "split": "dev",
+      "tier": "32k",
+      "window": 32768,
+      "seed": "1",
+      "repeat": 0,
+      "agent": "command:[\"D:\\\\github\\\\cove-lite\\\\target-eval\\\\bin6\\\\cove-lite.exe\",\"run\",\"--workspace\",\"{workdir}\",\"--prompt-file\",\"{prompt_file}\",\"--data-dir\",\"{data_dir}\",\"--seed\",\"{seed}\",\"--window\",\"{window}\",\"--mode\",\"eval\",\"--non-interactive\",\"--schema\",\"flat\"]",
+      "verdict": "fail",
+      "invalid_reason": null,
+      "agent_argv": [
+        "D:\\github\\cove-lite\\target-eval\\bin6\\cove-lite.exe",
+        "run",
+        "--workspace",
+        "C:\\WINDOWS\\TEMP\\cl-eval\\cove-model-next-39020-507455000-6\\wt",
+        "--prompt-file",
+        "C:\\WINDOWS\\TEMP\\cl-eval\\cove-model-next-39020-507455000-6\\prompt.md",
+        "--data-dir",
+        "C:\\WINDOWS\\TEMP\\cl-eval\\cove-model-next-39020-507455000-6\\data",
+        "--seed",
+        "1",
+        "--window",
+        "32768",
+        "--mode",
+        "eval",
+        "--non-interactive",
+        "--schema",
+        "flat"
+      ],
+      "agent_exit_code": 3,
+      "agent_timed_out": false,
+      "agent_secs": 421.7061265,
+      "total_secs": 497.1578253,
+      "setup": [
+        {
+          "argv": [
+            "cargo",
+            "test",
+            "--offline",
+            "--lib",
+            "--no-run"
+          ],
+          "exit_code": 0,
+          "timed_out": false,
+          "secs": 37.813714,
+          "log": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-flat-s1-d4\\runs\\cove-model-next\\32k\\0-1\\02-setup.log",
+          "output_tail": "   Compiling cove v0.3.3 (C:\\WINDOWS\\TEMP\\cl-eval\\cove-model-next-39020-507455000-6\\wt)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 37.70s\n  Executable unittests src\\lib.rs (D:\\github\\cove-lite\\target-eval\\task-target\\debug\\deps\\cove-5afb60d09b4bb9c9.exe)\n"
+        }
+      ],
+      "judge": [
+        {
+          "argv": [
+            "cargo",
+            "test",
+            "--offline",
+            "--test",
+            "hidden_model_next"
+          ],
+          "exit_code": 101,
+          "timed_out": false,
+          "secs": 36.0945742,
+          "log": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-flat-s1-d4\\runs\\cove-model-next\\32k\\0-1\\05-judge.log",
+          "output_tail": "   Compiling cove v0.3.3 (C:\\WINDOWS\\TEMP\\cl-eval\\cove-model-next-39020-507455000-6\\wt)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 34.08s\n     Running tests\\hidden_model_next.rs (D:\\github\\cove-lite\\target-eval\\task-target\\debug\\deps\\hidden_model_next-175e08d545d98195.exe)\n\nrunning 4 tests\ntest pinning_fast_without_a_fast_model_is_an_error ... FAILED\ntest pinning_main_and_named_models ... FAILED\ntest pinning_fast_overrides_routing_for_one_task_only ... FAILED\ntest auto_clears_a_pin ... ok\n\nfailures:\n\n---- pinning_fast_without_a_fast_model_is_an_error stdout ----\n\nthread 'pinning_fast_without_a_fast_model_is_an_error' (49292) panicked at tests\\hidden_model_next.rs:75:5:\nassertion `left == right` failed\n  left: \"premium\"\n right: \"other-model\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- pinning_main_and_named_models stdout ----\n\nthread 'pinning_main_and_named_models' (31816) panicked at tests\\hidden_model_next.rs:39:5:\nassertion `left == right` failed\n  left: \"下一个任务的模型：premium（仅一次，之后恢复自动路由）\"\n right: \"premium\"\n\n---- pinning_fast_overrides_routing_for_one_task_only stdout ----\n\nthread 'pinning_fast_overrides_routing_for_one_task_only' (32248) panicked at tests\\hidden_model_next.rs:27:5:\nassertion `left == right` failed\n  left: \"下一个任务的模型：fast（仅一次，之后恢复自动路由）\"\n right: \"fast\"\n\n\nfailures:\n    pinning_fast_overrides_routing_for_one_task_only\n    pinning_fast_without_a_fast_model_is_an_error\n    pinning_main_and_named_models\n\ntest result: FAILED. 1 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\n\nerror: test failed, to rerun pass `--test hidden_model_next`\n"
+        }
+      ],
+      "check": [
+        {
+          "argv": [
+            "cargo",
+            "test",
+            "--offline",
+            "--lib",
+            "model::routing"
+          ],
+          "exit_code": 0,
+          "timed_out": false,
+          "secs": 0.5578284,
+          "log": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-flat-s1-d4\\runs\\cove-model-next\\32k\\0-1\\06-check.log",
+          "output_tail": "    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.39s\n     Running unittests src\\lib.rs (D:\\github\\cove-lite\\target-eval\\task-target\\debug\\deps\\cove-5afb60d09b4bb9c9.exe)\n\nrunning 3 tests\ntest model::routing::tests::unknown_fast_model_is_billed_like_the_main_model ... ok\ntest model::routing::tests::classifier_weighs_keywords_length_files_failures_and_budget ... ok\ntest model::routing::tests::routing_escalation_and_follow_ups ... ok\n\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 264 filtered out; finished in 0.01s\n\n"
+        }
+      ],
+      "diff_file": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-flat-s1-d4\\runs\\cove-model-next\\32k\\0-1\\agent.diff",
+      "diff_bytes": 1260,
+      "events_file": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-flat-s1-d4\\runs\\cove-model-next\\32k\\0-1\\events.jsonl",
+      "run_dir": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-flat-s1-d4\\runs\\cove-model-next\\32k\\0-1",
+      "worktree": "C:\\WINDOWS\\TEMP\\cl-eval\\cove-model-next-39020-507455000-6\\wt",
+      "cleanup_ok": true,
+      "cleanup_error": null,
+      "metrics": {
+        "events": 88,
+        "events_parse_errors": 0,
+        "model_calls": 25,
+        "model_calls_by_stage": {
+          "execute": 16,
+          "locate": 9
+        },
+        "input_tokens": 155258,
+        "output_tokens": 2013,
+        "max_input_tokens": 9420,
+        "count_error": {
+          "n": 25,
+          "min": 1.0,
+          "median": 1.0,
+          "max": 1.0
+        },
+        "cache_hit_ratio": 0.7224233211815172,
+        "cache_hit_ratio_same_step": 0.7554179984086526,
+        "cache_hit_ratio_cross_stage": 0.022881880024737167,
+        "format_errors": 1,
+        "stops": {
+          "action_limit": 1
+        },
+        "edit_exact": 1,
+        "edit_whitespace": 0,
+        "edit_failed": 1,
+        "stale_read": 0,
+        "actions": 24,
+        "actions_with_notes": 0,
+        "actions_with_verify": 2,
+        "actions_with_finish": 0,
+        "note_calls": 2,
+        "step_done_calls": 0,
+        "agent_outcome": "stopped",
+        "last_stage": "stopped",
+        "last_stop_reason": "action_limit",
+        "schema": "flat",
+        "checks": 1,
+        "checks_passed": 1
+      }
+    },
+    {
+      "task": "cove-trust-turn-minutes",
+      "category": "bugfix",
+      "files_touched": 1,
+      "split": "dev",
+      "tier": "32k",
+      "window": 32768,
+      "seed": "1",
+      "repeat": 0,
+      "agent": "command:[\"D:\\\\github\\\\cove-lite\\\\target-eval\\\\bin6\\\\cove-lite.exe\",\"run\",\"--workspace\",\"{workdir}\",\"--prompt-file\",\"{prompt_file}\",\"--data-dir\",\"{data_dir}\",\"--seed\",\"{seed}\",\"--window\",\"{window}\",\"--mode\",\"eval\",\"--non-interactive\",\"--schema\",\"flat\"]",
+      "verdict": "fail",
+      "invalid_reason": null,
+      "agent_argv": [
+        "D:\\github\\cove-lite\\target-eval\\bin6\\cove-lite.exe",
+        "run",
+        "--workspace",
+        "C:\\WINDOWS\\TEMP\\cl-eval\\cove-trust-turn-minutes-39020-669381500-8\\wt",
+        "--prompt-file",
+        "C:\\WINDOWS\\TEMP\\cl-eval\\cove-trust-turn-minutes-39020-669381500-8\\prompt.md",
+        "--data-dir",
+        "C:\\WINDOWS\\TEMP\\cl-eval\\cove-trust-turn-minutes-39020-669381500-8\\data",
+        "--seed",
+        "1",
+        "--window",
+        "32768",
+        "--mode",
+        "eval",
+        "--non-interactive",
+        "--schema",
+        "flat"
+      ],
+      "agent_exit_code": 0,
+      "agent_timed_out": false,
+      "agent_secs": 334.4994637,
+      "total_secs": 406.1951939,
+      "setup": [
+        {
+          "argv": [
+            "cargo",
+            "test",
+            "--offline",
+            "--lib",
+            "--no-run"
+          ],
+          "exit_code": 0,
+          "timed_out": false,
+          "secs": 35.0584949,
+          "log": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-flat-s1-d4\\runs\\cove-trust-turn-minutes\\32k\\0-1\\02-setup.log",
+          "output_tail": "   Compiling cove v0.3.3 (C:\\WINDOWS\\TEMP\\cl-eval\\cove-trust-turn-minutes-39020-669381500-8\\wt)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 34.96s\n  Executable unittests src\\lib.rs (D:\\github\\cove-lite\\target-eval\\task-target\\debug\\deps\\cove-5afb60d09b4bb9c9.exe)\n"
+        }
+      ],
+      "judge": [
+        {
+          "argv": [
+            "cargo",
+            "test",
+            "--offline",
+            "--test",
+            "hidden_trust_turn_minutes"
+          ],
+          "exit_code": 101,
+          "timed_out": false,
+          "secs": 35.1364887,
+          "log": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-flat-s1-d4\\runs\\cove-trust-turn-minutes\\32k\\0-1\\05-judge.log",
+          "output_tail": "--------- matches all the relevant values\n...\n222 |         \"max_turn_minutes\" => {\n    |         ^^^^^^^^^^^^^^^^^^ no value can reach this\n    |\n    = note: `#[warn(unreachable_patterns)]` (part of `#[warn(unused)]`) on by default\n\nwarning: `cove` (lib) generated 2 warnings (run `cargo fix --lib -p cove` to apply 1 suggestion)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 33.24s\n     Running tests\\hidden_trust_turn_minutes.rs (D:\\github\\cove-lite\\target-eval\\task-target\\debug\\deps\\hidden_trust_turn_minutes-88f805b5e5a5d381.exe)\n\nrunning 7 tests\ntest turn_minutes_above_the_default_needs_trust ... ok\ntest other_safe_keys_still_apply ... ok\ntest huge_turn_minutes_needs_trust ... ok\ntest commit_gate_can_only_be_turned_off ... FAILED\ntest tightening_turn_minutes_is_safe ... FAILED\ntest the_user_config_sets_the_ceiling ... FAILED\ntest zero_negative_or_non_numeric_turn_minutes_need_trust ... ok\n\nfailures:\n\n---- commit_gate_can_only_be_turned_off stdout ----\n\nthread 'commit_gate_can_only_be_turned_off' (44644) panicked at tests\\hidden_trust_turn_minutes.rs:74:9:\nassertion `left == right` failed: value false\n  left: []\n right: [\"commit_gate\"]\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- tightening_turn_minutes_is_safe stdout ----\n\nthread 'tightening_turn_minutes_is_safe' (44784) panicked at tests\\hidden_trust_turn_minutes.rs:35:5:\nassertion `left == right` failed\n  left: []\n right: [\"max_turn_minutes\"]\n\n---- the_user_config_sets_the_ceiling stdout ----\n\nthread 'the_user_config_sets_the_ceiling' (41676) panicked at tests\\hidden_trust_turn_minutes.rs:57:5:\nassertion `left == right` failed\n  left: []\n right: [\"max_turn_minutes\"]\n\n\nfailures:\n    commit_gate_can_only_be_turned_off\n    the_user_config_sets_the_ceiling\n    tightening_turn_minutes_is_safe\n\ntest result: FAILED. 4 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s\n\nerror: test failed, to rerun pass `--test hidden_trust_turn_minutes`\n"
+        }
+      ],
+      "check": [
+        {
+          "argv": [
+            "cargo",
+            "test",
+            "--offline",
+            "--lib",
+            "config::trust"
+          ],
+          "exit_code": 0,
+          "timed_out": false,
+          "secs": 0.562151,
+          "log": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-flat-s1-d4\\runs\\cove-trust-turn-minutes\\32k\\0-1\\06-check.log",
+          "output_tail": "warning: unused import: `crate::safety::gates::is_commit_gate_key`\n  --> src\\config\\trust.rs:20:5\n   |\n20 | use crate::safety::gates::is_commit_gate_key;\n   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n   |\n   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default\n\nwarning: unreachable pattern\n   --> src\\config\\trust.rs:222:9\n    |\n198 |         \"max_turn_minutes\" => Class::Sensitive,\n    |         ------------------ matches all the relevant values\n...\n222 |         \"max_turn_minutes\" => {\n    |         ^^^^^^^^^^^^^^^^^^ no value can reach this\n    |\n    = note: `#[warn(unreachable_patterns)]` (part of `#[warn(unused)]`) on by default\n\nwarning: `cove` (lib test) generated 2 warnings (run `cargo fix --lib -p cove --tests` to apply 1 suggestion)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.39s\n     Running unittests src\\lib.rs (D:\\github\\cove-lite\\target-eval\\task-target\\debug\\deps\\cove-5afb60d09b4bb9c9.exe)\n\nrunning 2 tests\ntest config::trust::tests::budget_raise_needs_trust_and_bad_files_warn ... ok\ntest config::trust::tests::untrusted_project_config_applies_only_safe_keys ... ok\n\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 265 filtered out; finished in 0.01s\n\n"
+        }
+      ],
+      "diff_file": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-flat-s1-d4\\runs\\cove-trust-turn-minutes\\32k\\0-1\\agent.diff",
+      "diff_bytes": 2290,
+      "events_file": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-flat-s1-d4\\runs\\cove-trust-turn-minutes\\32k\\0-1\\events.jsonl",
+      "run_dir": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-flat-s1-d4\\runs\\cove-trust-turn-minutes\\32k\\0-1",
+      "worktree": "C:\\WINDOWS\\TEMP\\cl-eval\\cove-trust-turn-minutes-39020-669381500-8\\wt",
+      "cleanup_ok": true,
+      "cleanup_error": null,
+      "metrics": {
+        "events": 99,
+        "events_parse_errors": 0,
+        "model_calls": 18,
+        "model_calls_by_stage": {
+          "execute": 7,
+          "locate": 11
+        },
+        "input_tokens": 104349,
+        "output_tokens": 2162,
+        "max_input_tokens": 7994,
+        "count_error": {
+          "n": 18,
+          "min": 1.0,
+          "median": 1.0,
+          "max": 1.0
+        },
+        "cache_hit_ratio": 0.7469740965414139,
+        "cache_hit_ratio_same_step": 0.8021672113907476,
+        "cache_hit_ratio_cross_stage": 0.020005406866720737,
+        "format_errors": 0,
+        "stops": {},
+        "edit_exact": 4,
+        "edit_whitespace": 0,
+        "edit_failed": 1,
+        "stale_read": 0,
+        "actions": 18,
+        "actions_with_notes": 6,
+        "actions_with_verify": 5,
+        "actions_with_finish": 0,
+        "note_calls": 3,
+        "step_done_calls": 1,
+        "agent_outcome": "passed",
+        "last_stage": "done",
+        "last_stop_reason": null,
+        "schema": "flat",
+        "checks": 6,
+        "checks_passed": 6
+      }
+    }
+  ]
+}

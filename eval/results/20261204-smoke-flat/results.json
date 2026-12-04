@@ -1,0 +1,165 @@
+{
+  "schema_version": 1,
+  "info": {
+    "runner_version": "0.1.0",
+    "agent": "command:[\"D:\\\\github\\\\cove-lite\\\\target-eval\\\\bin1\\\\cove-lite.exe\",\"run\",\"--workspace\",\"{workdir}\",\"--prompt-file\",\"{prompt_file}\",\"--data-dir\",\"{data_dir}\",\"--seed\",\"{seed}\",\"--window\",\"{window}\",\"--mode\",\"eval\",\"--non-interactive\",\"--schema\",\"flat\"]",
+    "tiers": [
+      {
+        "label": "32k",
+        "window": 32768
+      }
+    ],
+    "seeds": [
+      "1"
+    ],
+    "repeat": 1,
+    "tasks_dir": "D:\\github\\cove-lite\\eval\\tasks",
+    "repos_file": "D:\\github\\cove-lite\\eval\\repos.toml",
+    "tasks": [
+      "cove-trust-turn-minutes"
+    ],
+    "extra_env": [
+      "CARGO_TARGET_DIR"
+    ],
+    "agent_timeout_secs": null,
+    "check_timeout_secs": 600.0,
+    "started_at": "2026-12-04T05:05:29Z",
+    "finished_at": "2026-12-04T05:11:24Z"
+  },
+  "invalid_ratio": 0.0,
+  "void": false,
+  "records": [
+    {
+      "task": "cove-trust-turn-minutes",
+      "category": "bugfix",
+      "files_touched": 1,
+      "split": "dev",
+      "tier": "32k",
+      "window": 32768,
+      "seed": "1",
+      "repeat": 0,
+      "agent": "command:[\"D:\\\\github\\\\cove-lite\\\\target-eval\\\\bin1\\\\cove-lite.exe\",\"run\",\"--workspace\",\"{workdir}\",\"--prompt-file\",\"{prompt_file}\",\"--data-dir\",\"{data_dir}\",\"--seed\",\"{seed}\",\"--window\",\"{window}\",\"--mode\",\"eval\",\"--non-interactive\",\"--schema\",\"flat\"]",
+      "verdict": "fail",
+      "invalid_reason": null,
+      "agent_argv": [
+        "D:\\github\\cove-lite\\target-eval\\bin1\\cove-lite.exe",
+        "run",
+        "--workspace",
+        "C:\\WINDOWS\\TEMP\\cl-eval\\cove-trust-turn-minutes-8820-297705800-0\\wt",
+        "--prompt-file",
+        "C:\\WINDOWS\\TEMP\\cl-eval\\cove-trust-turn-minutes-8820-297705800-0\\prompt.md",
+        "--data-dir",
+        "C:\\WINDOWS\\TEMP\\cl-eval\\cove-trust-turn-minutes-8820-297705800-0\\data",
+        "--seed",
+        "1",
+        "--window",
+        "32768",
+        "--mode",
+        "eval",
+        "--non-interactive",
+        "--schema",
+        "flat"
+      ],
+      "agent_exit_code": 3,
+      "agent_timed_out": false,
+      "agent_secs": 287.0362322,
+      "total_secs": 354.9150571,
+      "setup": [
+        {
+          "argv": [
+            "cargo",
+            "test",
+            "--offline",
+            "--lib",
+            "--no-run"
+          ],
+          "exit_code": 0,
+          "timed_out": false,
+          "secs": 44.0196547,
+          "log": "D:\\github\\cove-lite\\eval\\results\\20261204-smoke-flat\\runs\\cove-trust-turn-minutes\\32k\\0-1\\02-setup.log",
+          "output_tail": "   Compiling cove v0.3.3 (C:\\WINDOWS\\TEMP\\cl-eval\\cove-trust-turn-minutes-8820-297705800-0\\wt)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 43.91s\n  Executable unittests src\\lib.rs (D:\\github\\cove-lite\\target-eval\\task-target\\debug\\deps\\cove-5afb60d09b4bb9c9.exe)\n"
+        }
+      ],
+      "judge": [
+        {
+          "argv": [
+            "cargo",
+            "test",
+            "--offline",
+            "--test",
+            "hidden_trust_turn_minutes"
+          ],
+          "exit_code": 101,
+          "timed_out": false,
+          "secs": 19.4389519,
+          "log": "D:\\github\\cove-lite\\eval\\results\\20261204-smoke-flat\\runs\\cove-trust-turn-minutes\\32k\\0-1\\05-judge.log",
+          "output_tail": "   Compiling cove v0.3.3 (C:\\WINDOWS\\TEMP\\cl-eval\\cove-trust-turn-minutes-8820-297705800-0\\wt)\nerror: expected one of `...`, `..=`, `..`, `=>`, `if`, or `|`, found `\"max_turn_minutes\"`\n   --> src\\config\\trust.rs:193:9\n    |\n192 |         | \"subagent_max_iterations\"\n    |                                    - expected one of `...`, `..=`, `..`, `=>`, `if`, or `|`\n193 |         \"max_turn_minutes\" => {\n    |         ^^^^^^^^^^^^^^^^^^ unexpected token\n\nerror: could not compile `cove` (lib) due to 1 previous error\n"
+        }
+      ],
+      "check": [
+        {
+          "argv": [
+            "cargo",
+            "test",
+            "--offline",
+            "--lib",
+            "config::trust"
+          ],
+          "exit_code": 101,
+          "timed_out": false,
+          "secs": 3.1763599,
+          "log": "D:\\github\\cove-lite\\eval\\results\\20261204-smoke-flat\\runs\\cove-trust-turn-minutes\\32k\\0-1\\06-check.log",
+          "output_tail": "   Compiling cove v0.3.3 (C:\\WINDOWS\\TEMP\\cl-eval\\cove-trust-turn-minutes-8820-297705800-0\\wt)\nerror: expected one of `...`, `..=`, `..`, `=>`, `if`, or `|`, found `\"max_turn_minutes\"`\n   --> src\\config\\trust.rs:193:9\n    |\n192 |         | \"subagent_max_iterations\"\n    |                                    - expected one of `...`, `..=`, `..`, `=>`, `if`, or `|`\n193 |         \"max_turn_minutes\" => {\n    |         ^^^^^^^^^^^^^^^^^^ unexpected token\n\nerror: could not compile `cove` (lib test) due to 1 previous error\n"
+        }
+      ],
+      "diff_file": "D:\\github\\cove-lite\\eval\\results\\20261204-smoke-flat\\runs\\cove-trust-turn-minutes\\32k\\0-1\\agent.diff",
+      "diff_bytes": 1879,
+      "events_file": "D:\\github\\cove-lite\\eval\\results\\20261204-smoke-flat\\runs\\cove-trust-turn-minutes\\32k\\0-1\\events.jsonl",
+      "run_dir": "D:\\github\\cove-lite\\eval\\results\\20261204-smoke-flat\\runs\\cove-trust-turn-minutes\\32k\\0-1",
+      "worktree": "C:\\WINDOWS\\TEMP\\cl-eval\\cove-trust-turn-minutes-8820-297705800-0\\wt",
+      "cleanup_ok": true,
+      "cleanup_error": null,
+      "metrics": {
+        "events": 93,
+        "events_parse_errors": 0,
+        "model_calls": 25,
+        "model_calls_by_stage": {
+          "execute": 16,
+          "locate": 9
+        },
+        "input_tokens": 128728,
+        "output_tokens": 1686,
+        "max_input_tokens": 8045,
+        "count_error": {
+          "n": 25,
+          "min": 1.0,
+          "median": 1.0,
+          "max": 1.0
+        },
+        "cache_hit_ratio": 0.7384951214964888,
+        "cache_hit_ratio_same_step": 0.7755469986457603,
+        "cache_hit_ratio_cross_stage": 0.0,
+        "format_errors": 4,
+        "stops": {
+          "action_limit": 1
+        },
+        "edit_exact": 2,
+        "edit_whitespace": 0,
+        "edit_failed": 1,
+        "stale_read": 0,
+        "actions": 21,
+        "actions_with_notes": 1,
+        "actions_with_verify": 3,
+        "actions_with_finish": 0,
+        "note_calls": 4,
+        "step_done_calls": 0,
+        "agent_outcome": "stopped",
+        "last_stage": "stopped",
+        "last_stop_reason": "action_limit",
+        "schema": "flat",
+        "checks": 2,
+        "checks_passed": 0
+      }
+    }
+  ]
+}

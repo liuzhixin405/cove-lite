@@ -1,0 +1,9 @@
+/target
+/target-*
+__pycache__/
+
+# eval per-run artifacts (logs, worktree diffs)
+eval/results/**/runs/
+*.exe
+*.pdb
+*.log

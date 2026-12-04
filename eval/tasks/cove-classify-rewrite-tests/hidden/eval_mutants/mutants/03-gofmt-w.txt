@@ -1,0 +1,7 @@
+# gofmt/shfmt -w is no longer seen as rewriting sources
+file: src/safety/permission/classify.rs
+@@ find
+            "gofmt" | "shfmt" => args.iter().any(|a| *a == "-w" || a.starts_with("-w=")),
+@@ replace
+            "gofmt" | "shfmt" => args.iter().any(|a| a.starts_with("-w=")),
+@@ end

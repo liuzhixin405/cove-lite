@@ -1,0 +1,21 @@
+{
+ "runs": [
+  {
+   "started": "2026-12-04T11:43:06+0800",
+   "base_url": "http://127.0.0.1:8080",
+   "sections": "props,l2,thinking,schema,prefix,stream,cancel,overflow,d5",
+   "section_seconds": {
+    "props": 0.4,
+    "l2": 98.0,
+    "thinking": 207.9,
+    "schema": 231.2,
+    "prefix": 103.9,
+    "stream": 29.7,
+    "cancel": 15.9,
+    "overflow": 20.1,
+    "d5": 1055.9
+   },
+   "finished": "2026-12-04T12:12:29+0800"
+  }
+ ]
+}

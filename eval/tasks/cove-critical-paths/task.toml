@@ -1,0 +1,10 @@
+id = "cove-critical-paths"
+repo = "cove"
+commit = "79f2dc8b84e0b042de1bd7a5a6d532cf9a8edf70"
+category = "bugfix"
+files_touched = 2
+split = "holdout"
+setup = [["cargo", "test", "--offline", "--lib", "--no-run"]]
+check = [["cargo", "test", "--offline", "--lib", "safety::permission"]]
+judge = [["cargo", "test", "--offline", "--test", "hidden_critical_paths"]]
+timeout_minutes = 30

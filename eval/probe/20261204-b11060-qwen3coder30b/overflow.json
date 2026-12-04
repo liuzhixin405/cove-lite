@@ -1,0 +1,117 @@
+{
+ "max_tokens_plain": {
+  "status": 200,
+  "elapsed_s": 3.22,
+  "error": null,
+  "finish_reason": "length",
+  "content": "1 2 3 4 ",
+  "reasoning_len": 0,
+  "reasoning_head": null,
+  "think_tag_in_content": false,
+  "tool_calls": null,
+  "timings": {
+   "cache_n": 3,
+   "prompt_n": 19,
+   "prompt_ms": 527.326,
+   "prompt_per_second": 36.030842401095335,
+   "predicted_n": 8,
+   "predicted_ms": 262.83,
+   "predicted_per_second": 26.633184948445763,
+   "prompt_tokens": 22,
+   "completion_tokens": 8,
+   "cached_tokens": 3
+  }
+ },
+ "max_tokens_schema": {
+  "status": 200,
+  "elapsed_s": 4.45,
+  "error": null,
+  "finish_reason": "length",
+  "content": "{\n  \"action\": \"edit\",\n  \"path\": \"crates/cove-core/src/config",
+  "reasoning_len": 0,
+  "reasoning_head": null,
+  "think_tag_in_content": false,
+  "tool_calls": null,
+  "timings": {
+   "cache_n": 247,
+   "prompt_n": 473,
+   "prompt_ms": 1240.134,
+   "prompt_per_second": 381.4103959733384,
+   "predicted_n": 20,
+   "predicted_ms": 746.529,
+   "predicted_per_second": 25.45112112188542,
+   "prompt_tokens": 720,
+   "completion_tokens": 20,
+   "cached_tokens": 247
+  },
+  "json_ok": false,
+  "json_error": "Unterminated string starting at: line 3 column 11 (char 32)"
+ },
+ "l9_prompt_over_quarter_ctx": {
+  "status": 200,
+  "elapsed_s": 59.75,
+  "error": null,
+  "finish_reason": "stop",
+  "content": "Optimization",
+  "reasoning_len": 0,
+  "reasoning_head": null,
+  "think_tag_in_content": false,
+  "tool_calls": null,
+  "timings": {
+   "cache_n": 0,
+   "prompt_n": 10310,
+   "prompt_ms": 56729.262,
+   "prompt_per_second": 181.7404217245061,
+   "predicted_n": 3,
+   "predicted_ms": 120.506,
+   "predicted_per_second": 16.596683982540288,
+   "prompt_tokens": 10310,
+   "completion_tokens": 3,
+   "cached_tokens": 0
+  },
+  "approx_prompt_tokens": 10500
+ },
+ "prompt_plus_max_tokens_over_ctx": {
+  "status": 200,
+  "elapsed_s": 0.2,
+  "error": null,
+  "finish_reason": "stop",
+  "content": "Optimization",
+  "reasoning_len": 0,
+  "reasoning_head": null,
+  "think_tag_in_content": false,
+  "tool_calls": null,
+  "timings": {
+   "cache_n": 10309,
+   "prompt_n": 1,
+   "prompt_ms": 66.409,
+   "prompt_per_second": 15.058199942778838,
+   "predicted_n": 3,
+   "predicted_ms": 115.495,
+   "predicted_per_second": 17.31676695960864,
+   "prompt_tokens": 10310,
+   "completion_tokens": 3,
+   "cached_tokens": 10309
+  }
+ },
+ "overflow": {
+  "local_tokens": 35835,
+  "status": 400,
+  "elapsed_s": 0.06,
+  "error": null,
+  "body": {
+   "error": {
+    "code": 400,
+    "message": "request (35843 tokens) exceeds the available context size (32768 tokens), try increasing it",
+    "type": "exceed_context_size_error",
+    "n_prompt_tokens": 35843,
+    "n_ctx": 32768
+   }
+  }
+ },
+ "overflow_stream": {
+  "status": 400,
+  "error": "{\"error\":{\"code\":400,\"message\":\"request (35843 tokens) exceeds the available context size (32768 tokens), try increasing it\",\"type\":\"exceed_context_size_error\",\"n_prompt_tokens\":35843,\"n_ctx\":32768}}",
+  "chunks": []
+ }
+}

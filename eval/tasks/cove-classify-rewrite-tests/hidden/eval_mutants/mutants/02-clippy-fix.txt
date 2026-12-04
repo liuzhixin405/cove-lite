@@ -1,0 +1,7 @@
+# cargo clippy --fix is no longer seen as rewriting sources
+file: src/safety/permission/classify.rs
+@@ find
+                    || (sub == "clippy" && args.iter().any(|a| a.starts_with("--fix")))
+@@ replace
+                    || (sub == "clippy" && args.iter().any(|a| *a == "--fix-everything"))
+@@ end

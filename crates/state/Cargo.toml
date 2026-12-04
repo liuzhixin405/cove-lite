@@ -1,0 +1,30 @@
+[package]
+name = "cl-state"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Task state, session storage, op state machine, checkpoints, undo (0004, 0008 s4, s5)"
+
+[features]
+# Exposes `ops::set_crash_point` outside this crate's own tests, for integration tests
+# that abort the write order (0004 s6) at a chosen point.
+fault-injection = []
+
+[dependencies]
+cl-infra = { path = "../infra" }
+cl-budget = { path = "../budget" }
+cl-safety = { path = "../safety" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+tokio = { version = "1", features = ["rt"] }
+tokio-util = { version = "0.7", features = ["rt"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_System_Threading"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[dev-dependencies]
+tempfile = "3"

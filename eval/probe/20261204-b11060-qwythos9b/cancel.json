@@ -1,0 +1,243 @@
+{
+ "stream": {
+  "status": 200,
+  "closed_early": true,
+  "first_token_s": 6.902778387069702,
+  "closed_at_s": 7.9,
+  "n_chunks": 11
+ },
+ "polls": [
+  {
+   "t": 0.0,
+   "slots": [
+    {
+     "id": 0,
+     "is_processing": false,
+     "n_decoded": 0
+    },
+    {
+     "id": 1,
+     "is_processing": false,
+     "n_decoded": 0
+    },
+    {
+     "id": 2,
+     "is_processing": false,
+     "n_decoded": 0
+    },
+    {
+     "id": 3,
+     "is_processing": false,
+     "n_decoded": 0
+    }
+   ]
+  },
+  {
+   "t": 5.88,
+   "slots": [
+    {
+     "id": 0,
+     "is_processing": false,
+     "n_decoded": 0
+    },
+    {
+     "id": 1,
+     "is_processing": false,
+     "n_decoded": 0
+    },
+    {
+     "id": 2,
+     "is_processing": false,
+     "n_decoded": 0
+    },
+    {
+     "id": 3,
+     "is_processing": true,
+     "n_decoded": 0
+    }
+   ]
+  },
+  {
+   "t": 6.13,
+   "slots": [
+    {
+     "id": 0,
+     "is_processing": false,
+     "n_decoded": 0
+    },
+    {
+     "id": 1,
+     "is_processing": false,
+     "n_decoded": 0
+    },
+    {
+     "id": 2,
+     "is_processing": false,
+     "n_decoded": 0
+    },
+    {
+     "id": 3,
+     "is_processing": true,
+     "n_decoded": 0
+    }
+   ]
+  },
+  {
+   "t": 6.74,
+   "slots": [
+    {
+     "id": 0,
+     "is_processing": false,
+     "n_decoded": 0
+    },
+    {
+     "id": 1,
+     "is_processing": false,
+     "n_decoded": 0
+    },
+    {
+     "id": 2,
+     "is_processing": false,
+     "n_decoded": 0
+    },
+    {
+     "id": 3,
+     "is_processing": true,
+     "n_decoded": 0
+    }
+   ]
+  },
+  {
+   "t": 7.01,
+   "slots": [
+    {
+     "id": 0,
+     "is_processing": false,
+     "n_decoded": 0
+    },
+    {
+     "id": 1,
+     "is_processing": false,
+     "n_decoded": 0
+    },
+    {
+     "id": 2,
+     "is_processing": false,
+     "n_decoded": 0
+    },
+    {
+     "id": 3,
+     "is_processing": true,
+     "n_decoded": 1
+    }
+   ]
+  },
+  {
+   "t": 7.29,
+   "slots": [
+    {
+     "id": 0,
+     "is_processing": false,
+     "n_decoded": 0
+    },
+    {
+     "id": 1,
+     "is_processing": false,
+     "n_decoded": 0
+    },
+    {
+     "id": 2,
+     "is_processing": false,
+     "n_decoded": 0
+    },
+    {
+     "id": 3,
+     "is_processing": true,
+     "n_decoded": 2
+    }
+   ]
+  },
+  {
+   "...": 38
+  },
+  {
+   "t": 15.16,
+   "slots": [
+    {
+     "id": 0,
+     "is_processing": false,
+     "n_decoded": 0
+    },
+    {
+     "id": 1,
+     "is_processing": false,
+     "n_decoded": 0
+    },
+    {
+     "id": 2,
+     "is_processing": false,
+     "n_decoded": 0
+    },
+    {
+     "id": 3,
+     "is_processing": false,
+     "n_decoded": 0
+    }
+   ]
+  },
+  {
+   "t": 15.43,
+   "slots": [
+    {
+     "id": 0,
+     "is_processing": false,
+     "n_decoded": 0
+    },
+    {
+     "id": 1,
+     "is_processing": false,
+     "n_decoded": 0
+    },
+    {
+     "id": 2,
+     "is_processing": false,
+     "n_decoded": 0
+    },
+    {
+     "id": 3,
+     "is_processing": false,
+     "n_decoded": 0
+    }
+   ]
+  },
+  {
+   "t": 15.68,
+   "slots": [
+    {
+     "id": 0,
+     "is_processing": false,
+     "n_decoded": 0
+    },
+    {
+     "id": 1,
+     "is_processing": false,
+     "n_decoded": 0
+    },
+    {
+     "id": 2,
+     "is_processing": false,
+     "n_decoded": 0
+    },
+    {
+     "id": 3,
+     "is_processing": false,
+     "n_decoded": 0
+    }
+   ]
+  }
+ ],
+ "busy_slot": 3,
+ "slot_idle_at_s": 8.33,
+ "stop_delay_s": 0.43,
+ "max_n_decoded_seen": 10
+}
