@@ -46,6 +46,12 @@ pub struct TaskState {
     pub failures: Vec<Failure>,
     #[serde(default)]
     pub counters: Counters,
+    /// Interfaces the request names that do not exist yet (checked in overall verification).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub declared: Vec<Declared>,
+    /// Settings the request says work like an existing one (checked once in overall verification).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub analogs: Vec<Analog>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -229,6 +235,69 @@ pub struct PlanItem {
     /// MVP: a single implicit step (0003).
     #[serde(default)]
     pub implicit: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub assertion: Option<AssertionEvidence>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AssertionEvidence {
+    pub file: String,
+    pub fingerprint: String,
+    /// Full libtest name, only set after observing this test's assertion fail.
+    pub red: Option<String>,
+    /// Test-only revisions of the test after its RED was observed (reported in the
+    /// summary: the assertion that finally passed is not the one seen failing).
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub revisions: u32,
+    /// The test passed on the code before any implementation and the model confirmed
+    /// the behavior already existed: no RED was observed (reported in the summary).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub no_red: bool,
+    /// The acceptance test that was removed for want of a trustworthy failing-then-passing
+    /// record (reported in the summary): the step continues as a plain change.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dropped: Option<DroppedTest>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DroppedTest {
+    pub name: String,
+    /// `never_red`: no failing run within the step's allowance. `kept_failing`: it still
+    /// failed after its revisions ran out, although the implementation was written.
+    pub reason: String,
+}
+
+/// A setting or key the request says works like an existing one (`live_output` "like
+/// `show_reasoning`"): the existing one's source files at task start, where the new one
+/// is expected too.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Analog {
+    pub new: String,
+    pub like: String,
+    pub files: Vec<String>,
+    /// The reminder was given (once): the model decides after that.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub nudged: bool,
+}
+
+/// An interface the task names in code formatting that did not exist when the task
+/// started (`fn` or `field`): it must exist, as named, when the task ends.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Declared {
+    pub kind: String,
+    pub name: String,
+    /// The code span as the user wrote it, e.g. `pub fn set_live_output(live: bool)`.
+    pub text: String,
+    /// The Rust file the sentence names for a function.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub file: Option<String>,
+    /// The type a field belongs to.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub owner: Option<String>,
+}
+
+fn is_zero(n: &u32) -> bool {
+    *n == 0
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -320,10 +389,13 @@ impl TaskState {
                 status: StepStatus::Pending,
                 attempts: 0,
                 implicit: true,
+                assertion: None,
             }],
             changes: Vec::new(),
             failures: Vec::new(),
             counters: Counters::default(),
+            declared: Vec::new(),
+            analogs: Vec::new(),
         }
     }
 

@@ -246,7 +246,29 @@ impl Client {
         cancel: &CancellationToken,
     ) -> Result<ActionReply, ModelError> {
         let body = self.request_body(messages, actions, opts);
-        let (collected, started, end, attempts) = self.stream_with_retry(&body, opts, cancel).await?;
+        let sent = match self.stream_with_retry(&body, opts, cancel).await {
+            // The server's grammar sampler threw on this prompt, and the retries (other seeds)
+            // failed alike: ask once without decoding constraints. The reply is parsed and
+            // validated like any other.
+            Err(ModelError::Http { status, body: detail })
+                if status >= 500 && detail.contains("grammar") && body.get("response_format").is_some() =>
+            {
+                if let Some(progress) = &opts.progress {
+                    let _ = progress.send(Progress::Retrying {
+                        attempt: u32::try_from(self.config.retry.delays.len()).unwrap_or(u32::MAX) + 1,
+                        delay: std::time::Duration::ZERO,
+                        reason: "the server's grammar sampler failed; asking without decoding constraints".into(),
+                    });
+                }
+                let mut plain = body.clone();
+                if let Some(object) = plain.as_object_mut() {
+                    object.remove("response_format");
+                }
+                self.stream_with_retry(&plain, opts, cancel).await?
+            }
+            other => other?,
+        };
+        let (collected, started, end, attempts) = sent;
         let mut usage = UsageRecord {
             estimated_input_tokens: opts.estimated_input_tokens,
             estimated_exact: opts.estimated_exact,
@@ -319,9 +341,13 @@ impl Client {
         };
         let delays = &self.config.retry.delays;
         let mut retries = 0usize;
+        // A server error can depend on the sampled sequence (a llama.cpp grammar exception on
+        // one particular token path): the same seed would sample, and fail, the same way.
+        let mut body = body.clone();
+        let base_seed = body.get("seed").and_then(Value::as_i64);
         loop {
             let started = Instant::now();
-            let error = match self.stream_once(body, opts, cancel, started).await {
+            let error = match self.stream_once(&body, opts, cancel, started).await {
                 Ok(collected) => {
                     let attempts = u32::try_from(retries).unwrap_or(u32::MAX) + 1;
                     return Ok((collected, started, Instant::now(), attempts));
@@ -333,6 +359,9 @@ impl Client {
             }
             let delay = delays[retries];
             retries += 1;
+            if let (Some(seed), ModelError::Http { .. }) = (base_seed, &error) {
+                body["seed"] = json!(seed.wrapping_add(retries as i64));
+            }
             if let Some(progress) = &opts.progress {
                 let _ = progress.send(Progress::Retrying {
                     attempt: u32::try_from(retries).unwrap_or(u32::MAX),

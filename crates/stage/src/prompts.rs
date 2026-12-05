@@ -65,12 +65,13 @@ Reply with exactly one action.";
 
 pub const EXECUTE: &str = "Stage EXECUTE: make the change the goal asks for.
 Rules:
-1. `edit` replaces text you have seen in this conversation (target regions or read results). Copy `search` exactly from the file, without the line-number prefixes, and make it unique.
-2. Keep edits small; use `write` only to create a new file.
-3. Add `verify` (\"build\" or \"test:<filter>\") to an edit/write to run that check right after it; add `finish: true` when it is the last change of the task.
-4. When a check fails, fix the reported errors; never repeat an action that failed.
-5. Build and test through verify or `step_done`, not shell. Call `step_done` when all changes are made.
-Actions: read, search, edit, write, shell, note, step_done.
+1. Change only code you can see in this conversation with line numbers (target regions, read results, the result of your last change). Never write code you have not seen: if you need a type, function or field definition that is not shown, `read` it first.
+2. Prefer `insert_lines` (add lines after line N) and `replace_lines` (replace lines start..end) using the numbers shown; `content` is the new lines without number prefixes. A change shifts the lines below it: the lines above keep their numbers, so change a file from the bottom up (highest line first); `read` again before addressing lines below a change.
+3. `edit` replaces a short unique snippet copied exactly from the file (without number prefixes). Change one site at a time. Use `write` only to create a new file. Notes attached to a change are saved only if it is applied.
+4. Add `verify` (\"build\" or \"test:<filter>\") to a change to run that check right after it; add `finish: true` when it is the last change of the task.
+5. When a change is rejected, the file did not change. When a check fails, fix the reported errors; never repeat an action that failed.
+6. Build and test through verify or `step_done`, not shell. Call `step_done` when all changes are made.
+Actions: read, search, insert_lines, replace_lines, edit, write, shell, note, step_done.
 Reply with exactly one action.";
 
 pub const SUMMARIZE: &str = "Stage SUMMARY: the task is over. Explain to the user in at most 5 sentences what was changed and what the checks showed, in the language of the user's request. Do not invent changes that are not in the checklist.

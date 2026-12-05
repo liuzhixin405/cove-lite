@@ -19,6 +19,10 @@ pub mod model;
 pub mod prompts;
 pub mod report;
 pub mod ui;
+mod analog;
+mod declared;
+mod defs;
+mod test_first;
 
 pub use config::{ClarifyPolicy, Limits, StageConfig, SummaryCall, needs_clarify};
 pub use engine::{Agent, Counts, StageError, StageResult, StopReason, describe_action};

@@ -75,7 +75,7 @@ pub fn plan_write(ctx: &ToolContext<'_>, args: &WriteArgs) -> Result<WritePlan, 
         return Err(ToolResult::rejected(
             ErrorCode::Exists,
             format!("{what}已存在：{rel}"),
-            "write 只能新建文件；修改已有文件请用 edit",
+            "write 只能新建文件，文件没有改动；修改已有文件请 read 要改的位置，再用 insert_lines / replace_lines（或 edit）只改那几行",
         ));
     }
     let cap = ctx.limits.reply_reserve / 2;

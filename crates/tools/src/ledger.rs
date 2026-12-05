@@ -38,23 +38,30 @@ struct FileRecord {
     hash: String,
     /// Sorted, merged, 1-based inclusive ranges.
     regions: Vec<(usize, usize)>,
+    /// The subset whose line numbers were shown for the current content: regions mapped
+    /// through an edit were read, but the numbers the model saw for them are now stale.
+    numbered: Vec<(usize, usize)>,
+}
+
+fn add_range(ranges: &mut Vec<(usize, usize)>, start: usize, end: usize) {
+    if end < start {
+        return;
+    }
+    ranges.push((start.max(1), end));
+    ranges.sort_unstable();
+    let mut merged: Vec<(usize, usize)> = Vec::with_capacity(ranges.len());
+    for &(s, e) in ranges.iter() {
+        match merged.last_mut() {
+            Some(last) if s <= last.1 + 1 => last.1 = last.1.max(e),
+            _ => merged.push((s, e)),
+        }
+    }
+    *ranges = merged;
 }
 
 impl FileRecord {
     fn add(&mut self, start: usize, end: usize) {
-        if end < start {
-            return;
-        }
-        self.regions.push((start.max(1), end));
-        self.regions.sort_unstable();
-        let mut merged: Vec<(usize, usize)> = Vec::with_capacity(self.regions.len());
-        for &(s, e) in &self.regions {
-            match merged.last_mut() {
-                Some(last) if s <= last.1 + 1 => last.1 = last.1.max(e),
-                _ => merged.push((s, e)),
-            }
-        }
-        self.regions = merged;
+        add_range(&mut self.regions, start, end);
     }
 }
 
@@ -89,10 +96,11 @@ impl ReadLedger {
         if record.hash != hash {
             *record = FileRecord {
                 hash: hash.to_owned(),
-                regions: Vec::new(),
+                ..FileRecord::default()
             };
         }
         record.add(start, end);
+        add_range(&mut record.numbered, start, end);
     }
 
     /// Records a target region the program injected into the context (counts as read).
@@ -123,6 +131,38 @@ impl ReadLedger {
         }
     }
 
+    /// Whether an edit addressing lines `first..=last` by number is allowed: every line
+    /// must have been shown with its number for the current content (an insertion after
+    /// line `n` passes `first = last = n`).
+    pub fn check_lines(
+        &self,
+        file: &str,
+        first: usize,
+        last: usize,
+        current_hash: &str,
+    ) -> EditCheck {
+        let Some(record) = self.files.get(&file_key(file)) else {
+            return EditCheck::NotRead;
+        };
+        if record.hash != current_hash {
+            return EditCheck::StaleRead;
+        }
+        let last = last.max(first);
+        if record.numbered.iter().any(|&(s, e)| s <= first && last <= e) {
+            EditCheck::Ok
+        } else {
+            EditCheck::NotRead
+        }
+    }
+
+    /// Records that lines `start..=end` of the current content were shown with their
+    /// numbers (the result of an applied edit).
+    pub fn mark_numbered(&mut self, file: &str, start: usize, end: usize) {
+        if let Some(record) = self.files.get_mut(&file_key(file)) {
+            add_range(&mut record.numbered, start, end);
+        }
+    }
+
     /// Whether `file` has a record whose hash differs from `current_hash`.
     pub fn is_stale(&self, file: &str, current_hash: &str) -> bool {
         self.files
@@ -144,6 +184,13 @@ impl ReadLedger {
         let record = self.files.entry(file_key(file)).or_default();
         let old = std::mem::take(&mut record.regions);
         record.hash = new_hash.to_owned();
+        // Lines above the first change keep their content and their numbers, so the numbers
+        // the model saw for them are still right; those from there on shifted.
+        let above = changes.iter().map(|c| c.old_first).min().unwrap_or(1).saturating_sub(1);
+        record.numbered = std::mem::take(&mut record.numbered)
+            .into_iter()
+            .filter_map(|(s, e)| (s <= above.min(e)).then_some((s, e.min(above))))
+            .collect();
         for (s, e) in old {
             let start = map_line(changes, s, true);
             let end = map_line(changes, e, false);
@@ -228,6 +275,23 @@ mod tests {
             ledger.check_edit("src/a.rs", 18, 18, "h1"),
             EditCheck::NotRead
         );
+    }
+
+    #[test]
+    fn numbers_above_an_edit_stay_valid_and_those_below_it_do_not() {
+        let mut ledger = ReadLedger::new();
+        ledger.record_read("a.rs", 1, 60, "h1");
+        // Line 40 replaced by 3 lines: lines 1-39 keep content and numbers, below shifts by 2.
+        let change = Change { old_first: 40, old_last: 40, new_first: 40, new_last: 42 };
+        ledger.on_edit("a.rs", &[change], "h2", 62);
+        assert_eq!(ledger.check_lines("a.rs", 10, 12, "h2"), EditCheck::Ok);
+        assert_eq!(ledger.check_lines("a.rs", 39, 39, "h2"), EditCheck::Ok);
+        assert_eq!(ledger.check_lines("a.rs", 41, 45, "h2"), EditCheck::NotRead);
+        // An insertion after line 10 leaves 1-10 alone.
+        let insert = Change { old_first: 11, old_last: 10, new_first: 11, new_last: 12 };
+        ledger.on_edit("a.rs", &[insert], "h3", 64);
+        assert_eq!(ledger.check_lines("a.rs", 1, 10, "h3"), EditCheck::Ok);
+        assert_eq!(ledger.check_lines("a.rs", 11, 12, "h3"), EditCheck::NotRead);
     }
 
     #[test]

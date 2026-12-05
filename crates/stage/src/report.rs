@@ -92,6 +92,25 @@ pub fn diff_stats(session: &Session) -> Vec<FileStat> {
         .collect()
 }
 
+/// Whether the task left the workspace as it found it: nothing was changed, or every
+/// edited file ends up with the same lines (a test that was added and removed again).
+pub(crate) fn workspace_unchanged(session: &Session) -> bool {
+    session.state().changes.is_empty()
+        || diff_stats(session).iter().all(|s| s.kind == "edited" && s.added == 0 && s.removed == 0)
+}
+
+/// Names of the acceptance tests that were removed because they kept failing.
+pub(crate) fn kept_failing_tests(session: &Session) -> Vec<String> {
+    session
+        .state()
+        .plan
+        .iter()
+        .filter_map(|p| p.assertion.as_ref()?.dropped.as_ref())
+        .filter(|d| d.reason == "kept_failing")
+        .map(|d| d.name.clone())
+        .collect()
+}
+
 /// All check runs logged so far, oldest first.
 pub fn checks_run(session: &Session) -> Vec<CheckRun> {
     let Ok(events) = session.events().read_all() else {
@@ -146,11 +165,16 @@ pub fn checklist(session: &Session, outcome: Option<Outcome>) -> String {
         let configured = [&project.check_build, &project.check_test]
             .iter()
             .any(|c| c.as_ref().is_some_and(|a| !a.is_empty()));
-        if state.changes.is_empty() {
+        if workspace_unchanged(session) {
             out.push_str(
                 "  No change was applied, so passing checks do not show the request is done; \
                  please confirm the task really needs no change.\n",
             );
+        }
+        for name in kept_failing_tests(session) {
+            out.push_str(&format!(
+                "  The acceptance test `{name}` kept failing and was removed, so its behavior is only checked by the build; please look at it.\n"
+            ));
         }
         if !configured {
             out.push_str("  No check command is configured.\n");
@@ -187,6 +211,33 @@ pub fn checklist(session: &Session, outcome: Option<Outcome>) -> String {
         out.push_str("Not done:\n");
         for intent in open {
             out.push_str(&format!("  - {}\n", cl_infra::text::clip_chars(intent, 120)));
+        }
+    }
+    let revised: Vec<String> = state
+        .plan
+        .iter()
+        .filter_map(|p| {
+            let a = p.assertion.as_ref()?;
+            let name = p.check.as_deref().unwrap_or("").trim_start_matches("test:");
+            if let Some(dropped) = &a.dropped {
+                let why = if dropped.reason == "kept_failing" {
+                    "it still failed after its revisions ran out; either it or the implementation is wrong, so please look at it"
+                } else {
+                    "it could not be made to fail within its action allowance"
+                };
+                return Some(format!("{} (removed: {why}; the behavior is checked by the build only)", dropped.name));
+            }
+            match (a.revisions, a.no_red) {
+                (0, false) => None,
+                (n, false) => Some(format!("{name} (revised {n} time(s) after it was seen failing)")),
+                (_, true) => Some(format!("{name} (passed before any implementation; never seen failing)")),
+            }
+        })
+        .collect();
+    if !revised.is_empty() {
+        out.push_str("Warning: acceptance tests without a clean failing-then-passing record:\n");
+        for line in revised {
+            out.push_str(&format!("  - {line}\n"));
         }
     }
     let assumptions: Vec<&cl_state::Fact> = state

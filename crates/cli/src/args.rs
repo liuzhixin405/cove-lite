@@ -81,6 +81,7 @@ pub struct Opts {
     pub temperature: Option<f32>,
     pub thinking: Option<String>,
     pub schema: Option<String>,
+    pub execute_actions: Option<u32>,
     pub save_config: bool,
     pub note: Option<String>,
     pub step: Option<u32>,
@@ -166,6 +167,7 @@ impl Opts {
                 "--temperature" => opts.temperature = Some(number(&name, &value)?),
                 "--thinking" => opts.thinking = Some(value),
                 "--schema" => opts.schema = Some(value),
+                "--execute-actions" => opts.execute_actions = Some(number(&name, &value)?),
                 "--note" => opts.note = Some(value),
                 "--step" => opts.step = Some(number(&name, &value)?),
                 other => return Err(format!("unknown option {other}")),
@@ -202,6 +204,7 @@ OPTIONS (run / resume):
   --clarify auto|always|never   --summary auto|on|off   --temperature F
   --thinking auto|on|off thinking for locate/execute (auto: off; clarify always on)
   --schema flat|oneof    action schema for constrained decoding (default flat, 0006 D2)
+  --execute-actions N    execute actions per step (default: by window tier, 0003 §4)
   --save-config          store the check commands and model settings in the project config
 
 EVALUATION (cl-eval): without --check-build/--check-test or a project config, the checks

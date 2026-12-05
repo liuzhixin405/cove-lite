@@ -219,6 +219,10 @@ const DONE: ActionDef = ActionDef {
         "files",
         StringArray { max_items: 10 },
         "candidate files",
+    ), ParamDef::optional(
+        "behaviors",
+        StringArray { max_items: 3 },
+        "ordered milestones when requested: test_name | observable behavior",
     )],
 };
 
@@ -241,6 +245,31 @@ const WRITE: ActionDef = ActionDef {
     params: &[
         PATH,
         ParamDef::required("content", ParamType::String, "file content").allow_empty(),
+        VERIFY,
+        FINISH,
+    ],
+};
+
+const REPLACE_LINES: ActionDef = ActionDef {
+    name: "replace_lines",
+    description: "replace lines start..end (numbers as last shown)",
+    params: &[
+        PATH,
+        ParamDef::required("start", Integer, "first line to replace"),
+        ParamDef::required("end", Integer, "last line to replace"),
+        ParamDef::required("content", ParamType::String, "new lines; empty deletes").allow_empty(),
+        VERIFY,
+        FINISH,
+    ],
+};
+
+const INSERT_LINES: ActionDef = ActionDef {
+    name: "insert_lines",
+    description: "insert lines after a line (number as last shown)",
+    params: &[
+        PATH,
+        ParamDef::required("after", Integer, "insert after this line"),
+        ParamDef::required("content", ParamType::String, "lines to insert"),
         VERIFY,
         FINISH,
     ],
@@ -299,7 +328,9 @@ pub const LOCATE_ACTIONS: ActionSet = ActionSet {
 /// MVP execute stage (0003 §3.4).
 pub const EXECUTE_ACTIONS: ActionSet = ActionSet {
     name: "execute",
-    actions: &[READ, SEARCH, EDIT, WRITE, SHELL, NOTE, STEP_DONE],
+    // Flat-schema properties keep first-seen order, which is the order the model writes
+    // them: NOTE brings `end` and INSERT_LINES `after` before any `content`.
+    actions: &[READ, SEARCH, NOTE, EDIT, INSERT_LINES, REPLACE_LINES, WRITE, SHELL, STEP_DONE],
     notes: true,
 };
 
@@ -874,11 +905,12 @@ mod tests {
         // serde_json without preserve_order sorts keys; membership is what matters.
         for key in [
             "action", "pattern", "path", "glob", "files_only", "start", "lines", "text",
-            "file", "end", "files", "notes", "reason",
+            "file", "end", "files", "behaviors", "notes", "reason",
         ] {
             assert!(keys.contains(&key), "missing {key}");
         }
-        assert_eq!(props.len(), 13);
+        assert_eq!(props.len(), 14);
+        assert_eq!(props["behaviors"]["maxItems"], 3);
         assert_eq!(props["start"]["type"], "integer");
         assert_eq!(
             (&props["start"]["minimum"], &props["start"]["maximum"]),
@@ -955,6 +987,9 @@ mod tests {
             assert!(at("action") < at("path") && at("path") < at("search"));
             assert!(at("search") < at("replace") && at("replace") < at("verify"));
         }
+        // Line numbers come before the new text, so they are decided first.
+        let at = |key: &str| flat.find(&format!("\"{key}\":")).unwrap();
+        assert!(at("start") < at("content") && at("end") < at("content") && at("after") < at("content"));
         assert_eq!(
             EXECUTE_ACTIONS.schema_with(SchemaMode::Flat, options, None),
             EXECUTE_ACTIONS.schema(options)
@@ -1083,6 +1118,6 @@ mod tests {
     fn describe_lists_required_params() {
         let text = LOCATE_ACTIONS.describe();
         assert!(text.contains("read(path*, start:int, lines:int)"));
-        assert!(text.contains("done(files*:[string]<=10)"));
+        assert!(text.contains("done(files*:[string]<=10, behaviors:[string]<=3)"));
     }
 }

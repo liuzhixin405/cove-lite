@@ -50,6 +50,8 @@ pub struct StageConfig {
     pub output_mode: OutputMode,
     /// Flat (default, D5/D2) or oneOf action schema.
     pub schema_mode: SchemaMode,
+    /// Overrides the tier's execute actions per step (0003 §4), for experiments.
+    pub execute_actions: Option<u32>,
 }
 
 impl Default for StageConfig {
@@ -70,6 +72,7 @@ impl Default for StageConfig {
             check_timeout: None,
             output_mode: OutputMode::Schema,
             schema_mode: SchemaMode::Flat,
+            execute_actions: None,
         }
     }
 }

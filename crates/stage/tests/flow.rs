@@ -111,10 +111,20 @@ async fn start_and_run(
     project: Project,
     cfg: StageConfig,
 ) -> (Result<Outcome, StageError>, RecordingUi, String) {
+    start_and_run_request(fx, "Add a timeout setting to src/config.txt and a test marker", model, project, cfg).await
+}
+
+async fn start_and_run_request(
+    fx: &Fx,
+    request: &str,
+    model: &ScriptedModel,
+    project: Project,
+    cfg: StageConfig,
+) -> (Result<Outcome, StageError>, RecordingUi, String) {
     let mut agent = Agent::start(
         &fx.data,
         &fx.ws,
-        "Add a timeout setting to src/config.txt and a test marker",
+        request,
         project,
         model,
         RecordingUi::default(),
@@ -161,6 +171,348 @@ fn resume<'m>(
         CancellationToken::new(),
     )
     .unwrap()
+}
+
+#[tokio::test]
+async fn cargo_behavior_must_be_observed_before_the_next_step() {
+    let fx = fixture();
+    let root = fx.ws.root();
+    std::fs::write(root.join("Cargo.toml"), "[package]\nname='behavior_fixture'\nversion='0.1.0'\nedition='2024'\n").unwrap();
+    std::fs::write(root.join("src/lib.rs"), "pub struct Api;\nimpl Api {}\npub fn take(v: &mut Option<u8>) -> Option<u8> { *v }\n").unwrap();
+    let file = "src/lib.rs";
+    let model = ScriptedModel::actions([
+        json!({"action":"done","files":[file],
+            "notes":[{"text":"take implements the choice","file":file,"start":1,"end":1}]}),
+        json!({"action":"done","files":[file],"behaviors":["consumed_once | second call returns None","entry | entry delegates to take"],
+        }),
+        json!({"action":"edit","path":file,"search":"{ *v }","replace":"{ v.take() }","verify":"build","finish":true}),
+        json!({"action":"edit","path":file,"search":"pub struct Api;","replace":"#[test] fn consumed_once() { let mut v = Some(2); assert_eq!(take(&mut v), Some(2)); }\npub struct Api;"}),
+        json!({"action":"edit","path":file,"search":"assert_eq!(take(&mut v), Some(2));","replace":"assert_eq!(take(&mut v), Some(2)); assert_eq!(take(&mut v), None);"}),
+        json!({"action":"edit","path":file,"search":"assert_eq!(take(&mut v), None);","replace":"assert_eq!(take(&mut v), Some(2));"}),
+        json!({"action":"edit","path":file,"search":"{ *v }","replace":"{ v.take() }","verify":"build","finish":true}),
+        json!({"action":"read","path":file}),
+        json!({"action":"edit","path":file,"search":"pub struct Api;","replace":"#[test] fn entry() { assert_eq!(Api::entry_point(&mut Some(3)), Some(3)); }\npub struct Api;"}),
+        json!({"action":"edit","path":file,"search":"impl Api {}","replace":"impl Api { fn entry_point(_: &mut Option<u8>) -> Option<u8> { None } }"}),
+        json!({"action":"edit","path":file,"search":"fn entry_point(_: &mut Option<u8>) -> Option<u8> { None }","replace":"fn entry_point(v: &mut Option<u8>) -> Option<u8> { take(v) }","verify":"build","finish":true}),
+    ]);
+    let commands = Project {
+        check_build: Some(vec!["cargo".into(),"check".into(),"--offline".into()]),
+        check_test: Some(vec!["cargo".into(),"test".into(),"--lib".into(),"--offline".into()]),
+        conventions: String::new(),
+    };
+    let (outcome, ui, id) = start_and_run(&fx,&model,commands,cfg()).await;
+    assert_eq!(outcome.unwrap(), Outcome::Passed, "{}", ui.text());
+    assert!(model.seen()[1].messages.iter().any(|m| m.content.contains("bare test function name")));
+    let session = Session::open(&fx.data,&id).unwrap();
+    let steps: Vec<_> = session.state().changes.iter().map(|c| c.step).collect();
+    assert_eq!(steps, [1,1,1,2,2,2]);
+    assert_eq!(session.state().plan[0].assertion.as_ref().unwrap().red.as_deref(), Some("consumed_once"));
+    assert!(model.seen()[7].messages.iter().any(|m| m.content.contains("previously observed failing test")));
+    let checks: Vec<_> = events(&fx,&id).into_iter().filter(|e| e.data["scope"] == "behavior")
+        .map(|e| (e.step,e.data["passed"].as_bool().unwrap())).collect();
+    assert_eq!(checks, [(1,true),(2,true)]);
+    assert!(session.state().plan.iter().all(|s| s.status == cl_state::StepStatus::Passed));
+}
+
+#[tokio::test]
+async fn unseen_definition_is_injected_and_line_edits_keep_rust_parsable() {
+    let fx = fixture();
+    let root = fx.ws.root();
+    std::fs::write(root.join("Cargo.toml"), "[package]\nname='defs_fixture'\nversion='0.1.0'\nedition='2024'\n").unwrap();
+    let mut src = String::from("#[derive(Default)]\nstruct State {\n    main: u32,\n}\n");
+    for i in 0..36 {
+        src.push_str(&format!("pub fn filler{i}() {{}}\n"));
+    }
+    src.push_str("pub struct Router {\n    state: std::sync::Mutex<State>,\n}\nimpl Router {\n    pub fn main(&self) -> u32 { self.state.lock().unwrap().main }\n}\n");
+    std::fs::write(root.join("src/lib.rs"), &src).unwrap();
+    let file = "src/lib.rs";
+    let model = ScriptedModel::actions([
+        json!({"action":"done","files":[file],
+            "notes":[{"text":"Router keeps its state in a Mutex<State>","file":file,"start":42,"end":42}]}),
+        json!({"action":"replace_lines","path":file,"start":3,"end":3,"content":"    main: u32,\n}\n}"}),
+        json!({"action":"insert_lines","path":file,"after":3,"content":"    pinned: Option<u32>,","verify":"build"}),
+        // Line 11 was never shown: refused, but shown with valid numbers for a resubmit.
+        json!({"action":"replace_lines","path":file,"start":11,"end":11,"content":"pub fn filler5() -> u32 { 5 }"}),
+        json!({"action":"replace_lines","path":file,"start":11,"end":11,"content":"pub fn filler5() -> u32 { 5 }","verify":"build","finish":true}),
+    ]);
+    let commands = Project {
+        check_build: Some(vec!["cargo".into(), "check".into(), "--offline".into()]),
+        check_test: None,
+        conventions: String::new(),
+    };
+    let (outcome, ui, _) = start_and_run(&fx, &model, commands, cfg()).await;
+    assert_eq!(outcome.unwrap(), Outcome::Passed, "{}", ui.text());
+    let seen = model.seen();
+    // The fact is 38 lines below `struct State`; its definition is injected anyway.
+    assert!(seen[1].messages.iter().any(|m| m.content.contains("Target region src/lib.rs:1-4")
+        && m.content.contains("2: struct State {")), "definition not injected");
+    assert!(seen[2].messages.iter().any(|m| m.content.contains("would break the Rust syntax")));
+    let text = std::fs::read_to_string(root.join(file)).unwrap();
+    assert!(text.starts_with("#[derive(Default)]\nstruct State {\n    main: u32,\n    pinned: Option<u32>,\n}\n"), "{text}");
+    assert!(seen[4].messages.iter().any(|m| m.content.contains("these numbers are valid")));
+    assert!(text.contains("pub fn filler4() {}\npub fn filler5() -> u32 { 5 }\npub fn filler6() {}\n"), "{text}");
+}
+
+#[tokio::test]
+async fn a_test_filter_that_runs_no_test_is_not_a_pass() {
+    let fx = fixture();
+    let root = fx.ws.root();
+    std::fs::write(root.join("Cargo.toml"), "[package]\nname='filter_fixture'\nversion='0.1.0'\nedition='2024'\n").unwrap();
+    std::fs::write(root.join("src/lib.rs"), "pub fn answer() -> u32 {\n    1\n}\n").unwrap();
+    let file = "src/lib.rs";
+    let model = ScriptedModel::actions([
+        json!({"action":"done","files":[file],"behaviors":["answer_is_two | answer() returns 2"],
+            "notes":[{"text":"answer returns 1","file":file,"start":1,"end":3}]}),
+        json!({"action":"insert_lines","path":file,"after":3,"content":"#[test]\nfn answer_is_two() {\n    assert_eq!(answer(), 2);\n}"}),
+        json!({"action":"replace_lines","path":file,"start":2,"end":2,"content":"    2","verify":"test:no_such_test_name"}),
+        json!({"action":"step_done"}),
+    ]);
+    let commands = Project {
+        check_build: Some(vec!["cargo".into(), "check".into(), "--offline".into()]),
+        check_test: Some(vec!["cargo".into(), "test".into(), "--lib".into(), "--offline".into()]),
+        conventions: String::new(),
+    };
+    let (outcome, ui, id) = start_and_run(&fx, &model, commands, cfg()).await;
+    assert_eq!(outcome.unwrap(), Outcome::Passed, "{}", ui.text());
+    assert!(model.seen()[3].messages.iter().any(|m| m.content.contains("ran no test")));
+    let session = Session::open(&fx.data, &id).unwrap();
+    assert_eq!(session.state().plan[0].attempts, 0, "a vacuous run is not a failed check");
+}
+
+#[tokio::test]
+async fn red_compile_retry_changes_evidence_without_unlocking_implementation() {
+    let fx = fixture();
+    let file = "src/lib.rs";
+    std::fs::write(fx.ws.root().join("Cargo.toml"), "[package]\nname='evidence_fixture'\nversion='0.1.0'\nedition='2024'\n").unwrap();
+    std::fs::write(fx.ws.root().join(file), "pub struct Dial(u8);\nimpl Dial {\n    pub fn open(value: u8) -> Self { Self(value) }\n    pub fn read(&self) -> u8 { 0 }\n}\n").unwrap();
+    let model = ScriptedModel::actions([
+        json!({"action":"done","files":[file],"behaviors":["reads_value | read returns the configured value"],
+            "notes":[{"text":"Dial has an existing constructor","file":file,"start":1,"end":5}]}),
+        json!({"action":"insert_lines","path":file,"after":5,"content":"#[test]\nfn reads_value() {\n    assert_eq!(Dial::default().read(), 7);\n}"}),
+        json!({"action":"edit","path":file,"search":"Dial::default().read()","replace":"Dial::default().read()"}),
+        json!({"action":"edit","path":file,"search":"Dial::default().read()","replace":"Dial::open(7).read()"}),
+        json!({"action":"edit","path":file,"search":"pub fn read(&self) -> u8 { 0 }","replace":"pub fn read(&self) -> u8 { self.0 }"}),
+        json!({"action":"step_done"}),
+    ]);
+    let commands = Project {
+        check_build: None,
+        check_test: Some(vec!["cargo".into(), "test".into(), "--offline".into(), "--lib".into()]),
+        conventions: String::new(),
+    };
+    let (outcome, ui, id) = start_and_run(&fx, &model, commands, cfg()).await;
+    let seen = model.seen();
+    assert!(seen[2].messages.iter().any(|m| m.content.contains("Workspace constructor") && m.content.contains("src/lib.rs:3") && m.content.contains("fn open(value: u8)")), "no grounded constructor");
+    assert!(seen[3].messages.iter().any(|m| m.content.contains("Local rustc --explain E0599") && m.content.contains("method")), "retry did not switch sources");
+    assert!(seen[4].messages.iter().any(|m| m.content.contains("RED confirmed")));
+    assert_eq!(outcome.unwrap(), Outcome::Passed, "{}", ui.text());
+    assert_eq!(Session::open(&fx.data, &id).unwrap().state().plan[0].assertion.as_ref().unwrap().red.as_deref(), Some("reads_value"));
+}
+
+#[tokio::test]
+async fn a_missing_method_gets_a_stub_place_in_the_inherent_impl() {
+    let fx = fixture();
+    let root = fx.ws.root();
+    std::fs::write(root.join("Cargo.toml"), "[package]\nname='stub_fixture'\nversion='0.1.0'\nedition='2024'\n").unwrap();
+    std::fs::write(
+        root.join("src/lib.rs"),
+        "pub trait Policy {\n    fn begin(&self);\n}\npub struct Api;\nimpl Api {\n    pub fn base(&self) -> u32 {\n        1\n    }\n}\nimpl Policy for Api {\n    fn begin(&self) {}\n}\n#[cfg(test)]\nmod tests {\n    use super::*;\n    #[test]\n    fn existing() {\n        assert_eq!(Api.base(), 1);\n    }\n}\n",
+    )
+    .unwrap();
+    let file = "src/lib.rs";
+    let stub = "    pub fn doubled(&self) -> u32 { Default::default() }";
+    let model = ScriptedModel::actions([
+        json!({"action":"done","files":[file],"behaviors":["doubled | Api.doubled() returns twice base()"],
+            "notes":[{"text":"Api methods","file":file,"start":5,"end":9}]}),
+        json!({"action":"insert_lines","path":file,"after":19,"content":"    #[test]\n    fn doubled() {\n        assert_eq!(Api.doubled(), 2);\n    }"}),
+        // Inside the trait impl, as the model did in the rerun: refused with the place.
+        json!({"action":"insert_lines","path":file,"after":11,"content":stub}),
+        json!({"action":"insert_lines","path":file,"after":8,"content":stub}),
+        // The range also takes `impl Api`'s closing brace (line 10): kept automatically.
+        json!({"action":"replace_lines","path":file,"start":9,"end":10,"content":"    pub fn doubled(&self) -> u32 { self.base() * 2 }"}),
+        json!({"action":"step_done"}),
+    ]);
+    let commands = Project {
+        check_build: Some(vec!["cargo".into(), "check".into(), "--offline".into()]),
+        check_test: Some(vec!["cargo".into(), "test".into(), "--lib".into(), "--offline".into()]),
+        conventions: String::new(),
+    };
+    let (outcome, ui, id) = start_and_run(&fx, &model, commands, cfg()).await;
+    assert_eq!(outcome.unwrap(), Outcome::Passed, "{}", ui.text());
+    let place = "inherent `impl Api` at src/lib.rs:5-9 (insert_lines after line 8";
+    let seen = model.seen();
+    assert!(seen[2].messages.iter().any(|m| m.content.contains(place)), "RED probe feedback lacks the stub place");
+    assert!(seen[3].messages.iter().any(|m| m.content.contains(place)), "rejection lacks the stub place");
+    assert!(seen[5].messages.iter().any(|m| m.content.contains("Range adjusted from 9-10 to 9-9")), "range not adjusted");
+    let session = Session::open(&fx.data, &id).unwrap();
+    assert_eq!(session.state().plan[0].assertion.as_ref().unwrap().red.as_deref(), Some("tests::doubled"));
+}
+
+#[tokio::test]
+async fn a_test_green_before_any_implementation_is_accepted_on_a_second_step_done() {
+    let fx = fixture();
+    let root = fx.ws.root();
+    std::fs::write(root.join("Cargo.toml"), "[package]\nname='green_fixture'\nversion='0.1.0'\nedition='2024'\n").unwrap();
+    std::fs::write(root.join("src/lib.rs"), "pub fn answer() -> u32 {\n    2\n}\n").unwrap();
+    let file = "src/lib.rs";
+    let model = ScriptedModel::actions([
+        json!({"action":"done","files":[file],"behaviors":["answer_is_two | answer() returns 2"],
+            "notes":[{"text":"answer returns 2","file":file,"start":1,"end":3}]}),
+        // A tests-only task: the behavior exists, so the new test passes at once.
+        json!({"action":"insert_lines","path":file,"after":3,"content":"#[test]\nfn answer_is_two() {\n    assert_eq!(answer(), 2);\n}"}),
+        json!({"action":"step_done"}),
+    ]);
+    let commands = Project {
+        check_build: Some(vec!["cargo".into(), "check".into(), "--offline".into()]),
+        check_test: Some(vec!["cargo".into(), "test".into(), "--lib".into(), "--offline".into()]),
+        conventions: String::new(),
+    };
+    let (outcome, ui, id) = start_and_run(&fx, &model, commands, cfg()).await;
+    let outcome = outcome.unwrap_or_else(|e| panic!("{e:?}\n{}", ui.text()));
+    assert_eq!(outcome, Outcome::Passed, "{}", ui.text());
+    assert!(model.seen()[2].messages.iter().any(|m| m.content.contains("already passes on the current code")));
+    let session = Session::open(&fx.data, &id).unwrap();
+    assert!(session.state().plan[0].assertion.as_ref().unwrap().no_red);
+    let checklist = cl_stage::report::checklist(&session, Some(Outcome::Passed));
+    assert!(checklist.contains("answer_is_two (passed before any implementation; never seen failing)"), "{checklist}");
+}
+
+#[tokio::test]
+async fn a_single_line_compiler_suggestion_is_applied_to_a_changed_file() {
+    let fx = fixture();
+    let root = fx.ws.root();
+    std::fs::write(root.join("Cargo.toml"), "[package]\nname='suggest_fixture'\nversion='0.1.0'\nedition='2024'\n").unwrap();
+    std::fs::write(root.join("src/lib.rs"), "pub fn sum(n: u32) -> u32 {\n    n\n}\n").unwrap();
+    let file = "src/lib.rs";
+    let model = ScriptedModel::actions([
+        json!({"action":"done","files":[file],"notes":[{"text":"sum","file":file,"start":1,"end":3}]}),
+        // E0384: rustc suggests `let mut total`, a fix the model often cannot type
+        // (or, for char literals, escape) correctly.
+        json!({"action":"replace_lines","path":file,"start":2,"end":2,"content":"    let total = 0;\n    total += n;\n    total","verify":"build"}),
+        json!({"action":"step_done"}),
+    ]);
+    let commands = Project {
+        check_build: Some(vec!["cargo".into(), "check".into(), "--offline".into()]),
+        check_test: None,
+        conventions: String::new(),
+    };
+    let (outcome, ui, _) = start_and_run(&fx, &model, commands, cfg()).await;
+    let outcome = outcome.unwrap_or_else(|e| panic!("{e:?}\n{}", ui.text()));
+    assert_eq!(outcome, Outcome::Passed, "{}", ui.text());
+    assert!(model.seen()[2].messages.iter().any(|m| m.content.contains("Applied the compiler's suggested fix in src/lib.rs at line(s) 2")));
+    let text = std::fs::read_to_string(root.join(file)).unwrap();
+    assert!(text.contains("    let mut total = 0;\n    total += n;\n"), "{text}");
+}
+
+#[tokio::test]
+async fn a_test_green_only_against_a_stub_is_not_accepted() {
+    let fx = fixture();
+    let root = fx.ws.root();
+    std::fs::write(root.join("Cargo.toml"), "[package]\nname='stubgreen_fixture'\nversion='0.1.0'\nedition='2024'\n").unwrap();
+    std::fs::write(
+        root.join("src/lib.rs"),
+        "pub trait Policy {\n    fn begin(&self);\n}\npub struct Api;\nimpl Api {\n    pub fn base(&self) -> u32 {\n        1\n    }\n}\nimpl Policy for Api {\n    fn begin(&self) {}\n}\n#[cfg(test)]\nmod tests {\n    use super::*;\n    #[test]\n    fn existing() {\n        assert_eq!(Api.base(), 1);\n    }\n}\n",
+    )
+    .unwrap();
+    let file = "src/lib.rs";
+    let weak = json!({"action":"replace_lines","path":file,"start":23,"end":23,"content":"        assert_eq!(Api.doubled(), 2);"});
+    let implement = json!({"action":"replace_lines","path":file,"start":9,"end":9,"content":"    pub fn doubled(&self) -> u32 { self.base() * 2 }"});
+    let model = ScriptedModel::actions([
+        json!({"action":"done","files":[file],"behaviors":["doubled | Api.doubled() returns twice base()"],
+            "notes":[{"text":"Api methods","file":file,"start":5,"end":9}]}),
+        // Only calls the method: green as soon as the stub exists (seen in model-next).
+        json!({"action":"insert_lines","path":file,"after":19,"content":"    #[test]\n    fn doubled() {\n        let _ = Api.doubled();\n    }"}),
+        json!({"action":"insert_lines","path":file,"after":8,"content":"    pub fn doubled(&self) -> u32 { Default::default() }"}),
+        json!({"action":"step_done"}),
+        weak.clone(),
+        weak,
+        implement.clone(),
+        implement,
+        json!({"action":"step_done"}),
+    ]);
+    let commands = Project {
+        check_build: Some(vec!["cargo".into(), "check".into(), "--offline".into()]),
+        check_test: Some(vec!["cargo".into(), "test".into(), "--lib".into(), "--offline".into()]),
+        conventions: String::new(),
+    };
+    let (outcome, ui, id) = start_and_run(&fx, &model, commands, cfg()).await;
+    let outcome = outcome.unwrap_or_else(|e| panic!("{e:?}\n{}", ui.text()));
+    assert_eq!(outcome, Outcome::Passed, "{}", ui.text());
+    let seen = model.seen();
+    assert!(seen[3].messages.iter().any(|m| m.content.contains("passes against the stub")));
+    assert!(seen[4].messages.iter().any(|m| m.content.contains("passes against the stub")), "a second step_done is not an acceptance");
+    let session = Session::open(&fx.data, &id).unwrap();
+    let a = session.state().plan[0].assertion.clone().unwrap();
+    assert!(!a.no_red && a.red.as_deref() == Some("tests::doubled"), "{a:?}");
+}
+
+#[tokio::test]
+async fn a_wrong_acceptance_test_can_be_revised_alone_and_is_reported() {
+    let fx = fixture();
+    let root = fx.ws.root();
+    std::fs::write(root.join("Cargo.toml"), "[package]\nname='revise_fixture'\nversion='0.1.0'\nedition='2024'\n").unwrap();
+    std::fs::write(root.join("src/lib.rs"), "pub fn answer() -> u32 {\n    1\n}\n").unwrap();
+    let file = "src/lib.rs";
+    let model = ScriptedModel::actions([
+        json!({"action":"done","files":[file],"behaviors":["answer_is_two | answer() returns 2"],
+            "notes":[{"text":"answer returns 1","file":file,"start":1,"end":3}]}),
+        // The assertion contradicts the behavior (3 instead of 2), but fails on the old code.
+        json!({"action":"insert_lines","path":file,"after":3,"content":"#[test]\nfn answer_is_two() {\n    assert_eq!(answer(), 3);\n}"}),
+        json!({"action":"replace_lines","path":file,"start":2,"end":2,"content":"    2"}),
+        json!({"action":"step_done"}),
+        // Mixing a test change with an implementation change stays refused.
+        json!({"action":"replace_lines","path":file,"start":2,"end":6,"content":"    4\n}\n#[test]\nfn answer_is_two() {\n    assert_eq!(answer(), 4);"}),
+        json!({"action":"replace_lines","path":file,"start":6,"end":6,"content":"    assert_eq!(answer(), 2);"}),
+        json!({"action":"step_done"}),
+    ]);
+    let commands = Project {
+        check_build: Some(vec!["cargo".into(), "check".into(), "--offline".into()]),
+        check_test: Some(vec!["cargo".into(), "test".into(), "--lib".into(), "--offline".into()]),
+        conventions: String::new(),
+    };
+    let (outcome, ui, id) = start_and_run(&fx, &model, commands, cfg()).await;
+    let outcome = outcome.unwrap_or_else(|e| panic!("{e:?}\n{}", ui.text()));
+    assert_eq!(outcome, Outcome::Passed, "{}", ui.text());
+    let seen = model.seen();
+    assert!(seen[4].messages.iter().any(|m| m.content.contains("revise only that test function")));
+    assert!(seen[5].messages.iter().any(|m| m.content.contains("alters a previously observed failing test")));
+    let session = Session::open(&fx.data, &id).unwrap();
+    assert_eq!(session.state().plan[0].assertion.as_ref().unwrap().revisions, 1);
+    let checklist = cl_stage::report::checklist(&session, Some(Outcome::Passed));
+    assert!(checklist.contains("answer_is_two (revised 1 time(s) after it was seen failing)"), "{checklist}");
+}
+
+#[tokio::test]
+async fn rejected_edit_does_not_record_facts_and_truncated_edit_can_retry_small() {
+    let fx = fixture();
+    let mut replies: Vec<_> = quick_locate().into_iter().map(Scripted::Action).collect();
+    replies.extend([
+        Scripted::Action(json!({"action":"edit", "path":"src/config.txt", "search":"unseen text",
+            "replace":"timeout", "notes":[{"text":"rejected change","file":"src/config.txt","start":2,"end":2}]})),
+        Scripted::Error(Box::new(|| ModelError::ResponseTruncated {
+            raw: "{\"action\":\"edit\"".into(),
+            usage: Box::default(),
+        })),
+        Scripted::Action(json!({"action":"edit", "path":"src/config.txt", "search":"retries = 3",
+            "replace":"timeout = 5", "verify":"build", "finish":true,
+            "notes":[{"text":"timeout is configured","file":"src/config.txt","start":2,"end":2}]})),
+    ]);
+    let model = ScriptedModel::new(replies);
+    let config = StageConfig { window: 55296, ..cfg() };
+    let (outcome, ui, id) = start_and_run(&fx, &model, project(Some("timeout"), None), config).await;
+    assert_eq!(outcome.unwrap(), Outcome::Passed, "{}", ui.text());
+    let session = Session::open(&fx.data, &id).unwrap();
+    assert_eq!(session.state().changes.len(), 1);
+    let facts = &session.state().facts;
+    assert!(!facts.iter().any(|f| f.text == "rejected change"));
+    assert!(facts.iter().any(|f| f.text == "timeout is configured"));
+    let calls: Vec<_> = session.events().read_all().unwrap().into_iter()
+        .filter(|e| e.kind == EventKind::ModelCall && e.data["actions"] == "execute")
+        .map(|e| e.data["max_tokens"].as_u64().unwrap())
+        .collect();
+    assert_eq!(calls, [1536; 3]);
+    let seen = model.seen();
+    assert!(seen[2].messages.iter().any(|m| m.content.contains("这次修改没有生效")));
+    assert!(seen[3].messages.iter().any(|m| m.content.contains("without copying existing code")));
 }
 
 #[tokio::test]
@@ -922,4 +1274,432 @@ async fn third_sequential_read_gets_the_outline() {
     assert!(obs.contains("[大纲] src/big.rs（共 300 行）的定义：\n  1: pub fn handler_1()\n  21: pub fn handler_21()"), "{obs}");
     assert!(obs.contains("按大纲直接读目标定义所在的行"), "{obs}");
     assert!(obs.contains("src/big.rs  第 105-154 行"), "{obs}");
+}
+
+#[tokio::test]
+async fn a_missing_path_is_filled_from_the_previous_action_without_a_retry() {
+    let fx = fixture();
+    let mut script = quick_locate();
+    script.push(json!({"action": "read", "path": "src/config.txt"}));
+    // The flat schema cannot force `path`, and the model leaves it out for the file it just read.
+    script.push(json!({"action": "replace_lines", "start": 2, "end": 2,
+                       "content": "retries = 3\ntimeout = 5", "verify": "build", "finish": true}));
+    let model = ScriptedModel::actions(script);
+    let (outcome, ui, id) = start_and_run(&fx, &model, project(Some("timeout"), None), cfg()).await;
+    assert_eq!(outcome.unwrap(), Outcome::Passed, "{}", ui.text());
+    assert_eq!(config_text(&fx), "name = demo\nretries = 3\ntimeout = 5\n# end\n");
+    assert_eq!(model.seen().len(), 3, "the action ran without a retry call");
+    assert!(events(&fx, &id).iter().any(|e| e.data["path_assumed"] == "src/config.txt"));
+}
+
+#[tokio::test]
+async fn a_missing_path_is_still_refused_without_a_previous_file() {
+    let fx = fixture();
+    let mut script = quick_locate();
+    script.push(json!({"action": "replace_lines", "start": 2, "end": 2, "content": "retries = 4"}));
+    script.push(json!({"action": "replace_lines", "path": "src/config.txt", "start": 2, "end": 2, "content": "retries = 4"}));
+    script.push(json!({"action": "step_done"}));
+    let model = ScriptedModel::actions(script);
+    let (outcome, _ui, id) = start_and_run(&fx, &model, project(None, None), cfg()).await;
+    assert_eq!(outcome.unwrap(), Outcome::Unverified);
+    // Nothing to assume: the retry is constrained to the action, as before.
+    assert_eq!(model.seen()[2].require_action.as_deref(), Some("replace_lines"));
+    assert!(!events(&fx, &id).iter().any(|e| e.data.get("path_assumed").is_some()));
+}
+
+fn cargo_commands() -> Project {
+    Project {
+        check_build: Some(vec!["cargo".into(), "check".into(), "--offline".into()]),
+        check_test: Some(vec!["cargo".into(), "test".into(), "--lib".into(), "--offline".into()]),
+        conventions: String::new(),
+    }
+}
+
+/// Without a cargo test command the plan has no behaviors to test.
+fn cargo_build_only() -> Project {
+    Project { check_test: None, ..cargo_commands() }
+}
+
+fn cargo_fixture(name: &str, lib: &str) -> Fx {
+    let fx = fixture();
+    std::fs::write(fx.ws.root().join("Cargo.toml"), format!("[package]\nname='{name}'\nversion='0.1.0'\nedition='2024'\n")).unwrap();
+    std::fs::write(fx.ws.root().join("src/lib.rs"), lib).unwrap();
+    fx
+}
+
+#[tokio::test]
+async fn an_acceptance_test_that_never_reaches_red_is_dropped_and_the_step_continues() {
+    let fx = cargo_fixture("drop_fixture", "pub fn answer() -> u32 {\n    1\n}\n");
+    let file = "src/lib.rs";
+    let model = ScriptedModel::actions([
+        json!({"action":"done","files":[file],"behaviors":["answer_is_two | answer() returns 2"],
+            "notes":[{"text":"answer returns 1","file":file,"start":1,"end":3}]}),
+        // Never compiles: the model cannot get the test to a failing assertion.
+        json!({"action":"insert_lines","path":file,"after":3,"content":"#[test]\nfn answer_is_two() {\n    assert_eq!(missing_fn(), 2);\n}"}),
+        json!({"action":"read","path":file,"start":1}),
+        json!({"action":"read","path":file,"start":2}),
+        json!({"action":"read","path":file,"start":3}),
+        // The fifth action is spent on the implementation of the now plain step.
+        json!({"action":"replace_lines","path":file,"start":2,"end":2,"content":"    2","verify":"build","finish":true}),
+    ]);
+    let mut config = cfg();
+    config.execute_actions = Some(10);
+    let (outcome, ui, id) = start_and_run(&fx, &model, cargo_commands(), config).await;
+    assert_eq!(outcome.unwrap(), Outcome::Passed, "{}", ui.text());
+    let text = std::fs::read_to_string(fx.ws.root().join(file)).unwrap();
+    assert_eq!(text, "pub fn answer() -> u32 {\n    2\n}\n", "the broken test is removed");
+    let session = Session::open(&fx.data, &id).unwrap();
+    let step = &session.state().plan[0];
+    assert!(step.implicit && step.assertion.as_ref().is_some_and(|a| a.dropped.as_ref().is_some_and(|d| d.name == "answer_is_two" && d.reason == "never_red")), "{step:?}");
+    assert!(model.seen().last().unwrap().messages.iter().any(|m| m.content.contains("could not be made to fail")), "{:#?}", model.seen().last().unwrap().messages);
+    let checklist = cl_stage::report::checklist(&session, Some(Outcome::Passed));
+    assert!(checklist.contains("answer_is_two (removed: it could not be made to fail"), "{checklist}");
+}
+
+#[tokio::test]
+async fn a_setting_that_works_like_another_is_mirrored_where_the_other_is_used() {
+    let fx = cargo_fixture("analog_fixture", "mod trust;\npub struct Settings {\n    pub show_reasoning: bool,\n}\n");
+    std::fs::write(fx.ws.root().join("src/trust.rs"), "pub const SAFE: &[&str] = &[\n    \"show_reasoning\",\n];\n").unwrap();
+    let file = "src/lib.rs";
+    let model = ScriptedModel::actions([
+        json!({"action":"done","files":[file],"notes":[{"text":"Settings has show_reasoning","file":file,"start":1,"end":4}]}),
+        // The obvious place only; the safe-key list in trust.rs is forgotten (the final eval's miss).
+        json!({"action":"insert_lines","path":file,"after":3,"content":"    pub live_output: bool,","verify":"build","finish":true}),
+        json!({"action":"read","path":"src/trust.rs"}),
+        json!({"action":"replace_lines","path":"src/trust.rs","start":2,"end":2,"content":"    \"show_reasoning\",\n    \"live_output\",","verify":"build","finish":true}),
+    ]);
+    let request = "Add a setting `live_output`, handled like `show_reasoning`.";
+    let (outcome, ui, id) = start_and_run_request(&fx, request, &model, cargo_build_only(), cfg()).await;
+    let outcome = outcome.unwrap_or_else(|e| panic!("{e:?}\n{}", ui.text()));
+    assert_eq!(outcome, Outcome::Passed, "{}", ui.text());
+    let seen = model.seen();
+    assert!(seen[2].messages.iter().any(|m| m.content.contains("`live_output` works like `show_reasoning`") && m.content.contains("src/trust.rs:2:")), "{:#?}", seen[2].messages);
+    assert!(std::fs::read_to_string(fx.ws.root().join("src/trust.rs")).unwrap().contains("\"live_output\""));
+    let checks: Vec<bool> = events(&fx, &id).iter()
+        .filter(|e| e.kind == EventKind::Check && e.data["scope"] == "analog")
+        .map(|e| e.data["passed"].as_bool().unwrap())
+        .collect();
+    assert_eq!(checks, [false, true], "reminded once, then covered");
+}
+
+#[tokio::test]
+async fn a_function_the_task_names_must_exist_before_the_task_passes() {
+    let fx = cargo_fixture("declared_fixture", "pub fn answer() -> u32 {\n    1\n}\n");
+    let file = "src/lib.rs";
+    let model = ScriptedModel::actions([
+        json!({"action":"done","files":[file],"notes":[{"text":"answer returns 1","file":file,"start":1,"end":3}]}),
+        json!({"action":"replace_lines","path":file,"start":2,"end":2,"content":"    2","verify":"build","finish":true}),
+        // Each repair round starts with no line numbers shown.
+        json!({"action":"read","path":file}),
+        // Wrong parameter type: the declared signature is `(factor: u32)`.
+        json!({"action":"insert_lines","path":file,"after":3,"content":"pub fn scaled(factor: i32) -> u32 {\n    2\n}","verify":"build","finish":true}),
+        json!({"action":"read","path":file}),
+        json!({"action":"replace_lines","path":file,"start":4,"end":4,"content":"pub fn scaled(factor: u32) -> u32 {","verify":"build","finish":true}),
+    ]);
+    let request = "Make `answer()` return 2 and add `pub fn scaled(factor: u32) -> u32` to `src/lib.rs`.";
+    let (outcome, ui, id) = start_and_run_request(&fx, request, &model, cargo_build_only(), cfg()).await;
+    let outcome = outcome.unwrap_or_else(|e| panic!("{e:?}\n{}", ui.text()));
+    assert_eq!(outcome, Outcome::Passed, "{}", ui.text());
+    let seen = model.seen();
+    assert!(seen[2].messages.iter().any(|m| m.content.contains("The task names `pub fn scaled(factor: u32) -> u32` in src/lib.rs, but no `fn scaled` exists there")), "{:#?}", seen[2].messages);
+    assert!(seen[4].messages.iter().any(|m| m.content.contains("found `pub fn scaled(factor: i32) -> u32` at src/lib.rs:4")), "{:#?}", seen[4].messages);
+    let failures = events(&fx, &id).iter().filter(|e| e.kind == EventKind::Check && e.data["scope"] == "declared" && e.data["passed"] == false).count();
+    assert_eq!(failures, 2);
+}
+
+#[tokio::test]
+async fn a_line_edit_without_path_is_not_guessed_between_two_files() {
+    let fx = fixture();
+    let other = fx.ws.root().join("src/other.txt");
+    std::fs::write(&other, "other = 1\nsecond = 2\n# end\n").unwrap();
+    let mut script = quick_locate();
+    script.push(json!({"action": "read", "path": "src/config.txt"}));
+    script.push(json!({"action": "read", "path": "src/other.txt"}));
+    // Line numbers are shown for both files, so neither can be assumed for this edit.
+    script.push(json!({"action": "replace_lines", "start": 2, "end": 2, "content": "retries = 5"}));
+    script.push(json!({"action": "replace_lines", "path": "src/config.txt", "start": 2, "end": 2,
+                       "content": "retries = 3\ntimeout = 5", "verify": "build", "finish": true}));
+    let model = ScriptedModel::actions(script);
+    let (outcome, ui, id) = start_and_run(&fx, &model, project(Some("timeout"), None), cfg()).await;
+    assert_eq!(outcome.unwrap(), Outcome::Passed, "{}", ui.text());
+    assert_eq!(std::fs::read_to_string(&other).unwrap(), "other = 1\nsecond = 2\n# end\n");
+    assert_eq!(model.seen()[4].require_action.as_deref(), Some("replace_lines"));
+    assert!(!events(&fx, &id).iter().any(|e| e.data.get("path_assumed").is_some()));
+}
+
+#[tokio::test]
+async fn a_line_edit_without_path_is_not_assumed_for_a_file_too_short_for_its_numbers() {
+    let fx = fixture();
+    let long = fx.ws.root().join("src/long.txt");
+    std::fs::write(&long, (1..=12).map(|n| format!("row = {n}\n")).collect::<String>()).unwrap();
+    let mut script = quick_locate();
+    script.push(json!({"action": "read", "path": "src/long.txt"}));
+    // The last two actions agree on the short file, but line 9 cannot be in it.
+    script.push(json!({"action": "read", "path": "src/config.txt", "start": 1}));
+    script.push(json!({"action": "read", "path": "src/config.txt", "start": 2}));
+    script.push(json!({"action": "replace_lines", "start": 9, "end": 9, "content": "row = 90"}));
+    script.push(json!({"action": "replace_lines", "path": "src/long.txt", "start": 9, "end": 9, "content": "row = 90"}));
+    script.push(json!({"action": "step_done"}));
+    let model = ScriptedModel::actions(script);
+    let (outcome, _ui, id) = start_and_run(&fx, &model, project(None, None), cfg()).await;
+    assert_eq!(outcome.unwrap(), Outcome::Unverified);
+    assert_eq!(model.seen()[5].require_action.as_deref(), Some("replace_lines"));
+    assert!(!events(&fx, &id).iter().any(|e| e.data.get("path_assumed").is_some()));
+    assert!(std::fs::read_to_string(&long).unwrap().contains("row = 90\n"));
+}
+
+#[tokio::test]
+async fn a_passing_acceptance_test_awaiting_acceptance_is_not_dropped_at_the_allowance() {
+    let fx = cargo_fixture("green_drop_fixture", "pub fn answer() -> u32 {\n    2\n}\n");
+    let file = "src/lib.rs";
+    let model = ScriptedModel::actions([
+        json!({"action":"done","files":[file],"behaviors":["answer_is_two | answer() returns 2"],
+            "notes":[{"text":"answer returns 2","file":file,"start":1,"end":3}]}),
+        json!({"action":"read","path":file,"start":1}),
+        json!({"action":"read","path":file,"start":2}),
+        json!({"action":"read","path":file,"start":3}),
+        // The fourth action is the allowance (10 * 2/5): the test passes at once, which is
+        // for the model to confirm with a second step_done, not a reason to remove it.
+        json!({"action":"insert_lines","path":file,"after":3,"content":"#[test]\nfn answer_is_two() {\n    assert_eq!(answer(), 2);\n}"}),
+        json!({"action":"step_done"}),
+    ]);
+    let mut config = cfg();
+    config.execute_actions = Some(10);
+    let (outcome, ui, id) = start_and_run(&fx, &model, cargo_commands(), config).await;
+    assert_eq!(outcome.unwrap(), Outcome::Passed, "{}", ui.text());
+    assert!(std::fs::read_to_string(fx.ws.root().join(file)).unwrap().contains("fn answer_is_two"));
+    let session = Session::open(&fx.data, &id).unwrap();
+    let evidence = session.state().plan[0].assertion.clone().unwrap();
+    assert!(evidence.no_red && evidence.dropped.is_none(), "{evidence:?}");
+}
+
+#[tokio::test]
+async fn a_resumed_task_keeps_its_repair_rounds_and_restarts_the_step_actions_after_one() {
+    let fx = cargo_fixture("resume_fixture", "pub fn answer() -> u32 {\n    1\n}\n");
+    let file = "src/lib.rs";
+    let request = "Make `answer()` return 2; add `pub fn scaled(factor: u32) -> u32` and `pub fn halved(factor: u32) -> u32` to `src/lib.rs`.";
+    let model = ScriptedModel::new([
+        Scripted::Action(json!({"action":"done","files":[file],"notes":[{"text":"answer returns 1","file":file,"start":1,"end":3}]})),
+        Scripted::Action(json!({"action":"replace_lines","path":file,"start":2,"end":2,"content":"    2","verify":"build","finish":true})),
+        // Round 1 asks for both interfaces; Ctrl-C comes before the model answers.
+        Scripted::Cancel,
+    ]);
+    let (outcome, _ui, id) = start_and_run_request(&fx, request, &model, cargo_build_only(), cfg()).await;
+    assert!(matches!(outcome, Err(StageError::Interrupted)), "{outcome:?}");
+    let model = ScriptedModel::actions([
+        json!({"action":"read","path":file}),
+        json!({"action":"insert_lines","path":file,"after":3,"content":"pub fn scaled(factor: u32) -> u32 {\n    factor * 2\n}","verify":"build","finish":true}),
+        // Round 2, one interface left: counting round 1 twice (one per missing item) would stop here.
+        json!({"action":"read","path":file}),
+        json!({"action":"insert_lines","path":file,"after":6,"content":"pub fn halved(factor: u32) -> u32 {\n    factor / 2\n}","verify":"build","finish":true}),
+    ]);
+    let mut agent = resume(&fx, Some(&id), None, &model);
+    let banner = agent.ui().text();
+    assert!(banner.contains("execute 0"), "the repair round restarts the step's actions: {banner}");
+    let outcome = agent.run().await.unwrap_or_else(|e| panic!("{e:?}\n{}", agent.ui().text()));
+    assert_eq!(outcome, Outcome::Passed, "{}", agent.ui().text());
+}
+
+#[tokio::test]
+async fn a_test_that_keeps_failing_after_its_revisions_is_dropped_and_the_next_behavior_goes_on() {
+    let lib = "pub fn answer() -> u32 {\n    1\n}\npub fn base() -> u32 {\n    7\n}\n";
+    let fx = cargo_fixture("exhausted_fixture", lib);
+    let file = "src/lib.rs";
+    let model = ScriptedModel::actions([
+        json!({"action":"done","files":[file],"behaviors":["answer_is_two | answer() returns 2","base_is_seven | base() returns 7"],
+            "notes":[{"text":"answer returns 1","file":file,"start":1,"end":3},{"text":"base returns 7","file":file,"start":4,"end":6}]}),
+        // RED: the test fails its assertion on the old code.
+        json!({"action":"insert_lines","path":file,"after":6,"content":"#[test]\nfn answer_is_two() {\n    assert_eq!(answer(), 2);\n}"}),
+        json!({"action":"replace_lines","path":file,"start":2,"end":2,"content":"    2"}),
+        json!({"action":"read","path":file}),
+        // Two revisions, each still failing on the old code, and the test is out of revisions
+        // while it contradicts the finished implementation (the final eval's trust task).
+        json!({"action":"replace_lines","path":file,"start":9,"end":9,"content":"    assert_eq!(answer(), 3);"}),
+        json!({"action":"replace_lines","path":file,"start":9,"end":9,"content":"    assert_eq!(answer(), 4);"}),
+        json!({"action":"step_done"}),
+        json!({"action":"step_done"}),
+        // The test is gone: this is a plain change now.
+        json!({"action":"step_done","check":"build"}),
+        // The second behavior in the same file: the dropped test must not lock the file.
+        json!({"action":"read","path":file}),
+        json!({"action":"insert_lines","path":file,"after":6,"content":"#[test]\nfn base_is_seven() {\n    assert_eq!(base(), 7);\n}"}),
+        json!({"action":"step_done"}),
+    ]);
+    let (outcome, ui, id) = start_and_run(&fx, &model, cargo_commands(), cfg()).await;
+    let outcome = outcome.unwrap_or_else(|e| panic!("{e:?}\n{}", ui.text()));
+    // Not "passed": a behavior's own test failed and was removed.
+    assert_eq!(outcome, Outcome::Unverified, "{}", ui.text());
+    let text = std::fs::read_to_string(fx.ws.root().join(file)).unwrap();
+    assert!(text.starts_with("pub fn answer() -> u32 {\n    2\n}\n") && text.contains("fn base_is_seven") && !text.contains("answer_is_two"), "{text}");
+    let session = Session::open(&fx.data, &id).unwrap();
+    let plan = &session.state().plan;
+    assert!(plan[0].implicit && plan[0].assertion.as_ref().is_some_and(|a| a.dropped.as_ref().is_some_and(|d| d.reason == "kept_failing")), "{:?}", plan[0]);
+    assert!(plan[1].assertion.as_ref().unwrap().no_red && plan[1].assertion.as_ref().unwrap().dropped.is_none());
+    let checklist = cl_stage::report::checklist(&session, Some(outcome));
+    assert!(checklist.contains("answer_is_two (removed: it still failed after its revisions ran out"), "{checklist}");
+    assert!(checklist.contains("The acceptance test `answer_is_two` kept failing and was removed"), "{checklist}");
+}
+
+#[tokio::test]
+async fn a_test_that_passed_once_and_then_stopped_compiling_can_still_be_dropped() {
+    let lib = "pub fn answer() -> u32 {\n    2\n}\n";
+    let fx = cargo_fixture("green_then_broken_fixture", lib);
+    let file = "src/lib.rs";
+    let model = ScriptedModel::actions([
+        json!({"action":"done","files":[file],"behaviors":["answer_is_two | answer() returns 2"],
+            "notes":[{"text":"answer returns 2","file":file,"start":1,"end":3}]}),
+        // Passes at once (the model is asked to confirm or strengthen it) ...
+        json!({"action":"insert_lines","path":file,"after":3,"content":"#[test]\nfn answer_is_two() {\n    assert_eq!(answer(), 2);\n}"}),
+        // ... and is then edited into a test that does not compile: no longer awaiting acceptance.
+        json!({"action":"replace_lines","path":file,"start":6,"end":6,"content":"    assert_eq!(missing_fn(), 2);"}),
+        json!({"action":"read","path":file,"start":1}),
+        json!({"action":"read","path":file,"start":2}),
+        json!({"action":"step_done","check":"build"}),
+    ]);
+    let mut config = cfg();
+    config.execute_actions = Some(10);
+    let (outcome, ui, id) = start_and_run(&fx, &model, cargo_commands(), config).await;
+    let outcome = outcome.unwrap_or_else(|e| panic!("{e:?}\n{}", ui.text()));
+    assert_eq!(outcome, Outcome::Unverified, "{}", ui.text());
+    assert_eq!(std::fs::read_to_string(fx.ws.root().join(file)).unwrap(), lib);
+    let session = Session::open(&fx.data, &id).unwrap();
+    let dropped = session.state().plan[0].assertion.as_ref().unwrap().dropped.clone().unwrap();
+    assert_eq!((dropped.name.as_str(), dropped.reason.as_str()), ("answer_is_two", "never_red"));
+}
+
+#[tokio::test]
+async fn editing_the_implementation_twice_before_any_failing_run_drops_the_test() {
+    let fx = cargo_fixture("lock_fixture", "pub fn answer() -> u32 {\n    1\n}\n");
+    let file = "src/lib.rs";
+    let model = ScriptedModel::actions([
+        json!({"action":"done","files":[file],"behaviors":["answer_is_two | answer() returns 2"],
+            "notes":[{"text":"answer returns 1","file":file,"start":1,"end":3}]}),
+        // A test that cannot fail because it does not compile ...
+        json!({"action":"insert_lines","path":file,"after":3,"content":"#[test]\nfn answer_is_two() {\n    assert_eq!(missing_fn(), 2);\n}"}),
+        // ... and the model goes for the implementation, twice (the final eval saw four tries).
+        json!({"action":"replace_lines","path":file,"start":2,"end":2,"content":"    2"}),
+        json!({"action":"replace_lines","path":file,"start":2,"end":2,"content":"    2"}),
+        // The test is dropped, so the same edit goes through.
+        json!({"action":"replace_lines","path":file,"start":2,"end":2,"content":"    2","verify":"build","finish":true}),
+    ]);
+    let (outcome, ui, id) = start_and_run(&fx, &model, cargo_commands(), cfg()).await;
+    let outcome = outcome.unwrap_or_else(|e| panic!("{e:?}\n{}", ui.text()));
+    assert_eq!(outcome, Outcome::Passed, "{}", ui.text());
+    assert_eq!(std::fs::read_to_string(fx.ws.root().join(file)).unwrap(), "pub fn answer() -> u32 {\n    2\n}\n");
+    let session = Session::open(&fx.data, &id).unwrap();
+    let dropped = session.state().plan[0].assertion.as_ref().unwrap().dropped.clone().unwrap();
+    assert_eq!((dropped.name.as_str(), dropped.reason.as_str()), ("answer_is_two", "never_red"));
+    assert_eq!(model.seen().len(), 5, "dropped at the second refusal, long before the action allowance");
+}
+
+#[tokio::test]
+async fn repeating_an_action_while_the_test_has_never_failed_drops_the_test_instead_of_stopping() {
+    let fx = cargo_fixture("loop_fixture", "pub fn answer() -> u32 {\n    1\n}\n");
+    let file = "src/lib.rs";
+    let read = json!({"action":"read","path":file,"start":1});
+    let model = ScriptedModel::actions([
+        json!({"action":"done","files":[file],"behaviors":["answer_is_two | answer() returns 2"],
+            "notes":[{"text":"answer returns 1","file":file,"start":1,"end":3}]}),
+        json!({"action":"insert_lines","path":file,"after":3,"content":"#[test]\nfn answer_is_two() {\n    assert_eq!(missing_fn(), 2);\n}"}),
+        read.clone(),
+        read.clone(),
+        read.clone(),
+        // The 4th time the loop rule would stop the task.
+        read,
+        json!({"action":"step_done","check":"build"}),
+    ]);
+    let mut config = cfg();
+    config.execute_actions = Some(20);
+    let (outcome, ui, id) = start_and_run(&fx, &model, cargo_commands(), config).await;
+    let outcome = outcome.unwrap_or_else(|e| panic!("{e:?}\n{}", ui.text()));
+    assert_eq!(outcome, Outcome::Unverified, "{}", ui.text());
+    assert_eq!(stop_reason(&fx, &id), None);
+    let session = Session::open(&fx.data, &id).unwrap();
+    assert!(session.state().plan[0].assertion.as_ref().unwrap().dropped.is_some());
+}
+
+#[tokio::test]
+async fn a_dropped_test_on_an_otherwise_untouched_workspace_is_not_a_pass() {
+    let lib = "pub fn answer() -> u32 {\n    1\n}\n";
+    let fx = cargo_fixture("untouched_fixture", lib);
+    let file = "src/lib.rs";
+    let model = ScriptedModel::actions([
+        json!({"action":"done","files":[file],"behaviors":["answer_is_two | answer() returns 2"],
+            "notes":[{"text":"answer returns 1","file":file,"start":1,"end":3}]}),
+        json!({"action":"insert_lines","path":file,"after":3,"content":"#[test]\nfn answer_is_two() {\n    assert_eq!(missing_fn(), 2);\n}"}),
+        json!({"action":"read","path":file,"start":1}),
+        json!({"action":"read","path":file,"start":2}),
+        json!({"action":"read","path":file,"start":3}),
+        // The test is dropped before this action, and nothing else was changed.
+        json!({"action":"step_done","check":"build"}),
+    ]);
+    let mut config = cfg();
+    config.execute_actions = Some(10);
+    let (outcome, ui, id) = start_and_run(&fx, &model, cargo_commands(), config).await;
+    let outcome = outcome.unwrap_or_else(|e| panic!("{e:?}\n{}", ui.text()));
+    assert_eq!(outcome, Outcome::Unverified, "{}", ui.text());
+    assert_eq!(std::fs::read_to_string(fx.ws.root().join(file)).unwrap(), lib);
+    let session = Session::open(&fx.data, &id).unwrap();
+    let checklist = cl_stage::report::checklist(&session, Some(outcome));
+    assert!(checklist.contains("No change was applied"), "{checklist}");
+}
+
+#[tokio::test]
+async fn a_test_that_asserts_nothing_is_not_accepted_as_already_passing() {
+    let fx = cargo_fixture("vacuous_fixture", "pub fn answer() -> u32 {\n    2\n}\n");
+    let file = "src/lib.rs";
+    let model = ScriptedModel::actions([
+        json!({"action":"done","files":[file],"behaviors":["answer_is_two | answer() returns 2"],
+            "notes":[{"text":"answer returns 2","file":file,"start":1,"end":3}]}),
+        // Passes, but only because nothing is asserted.
+        json!({"action":"insert_lines","path":file,"after":3,"content":"#[test]\nfn answer_is_two() {\n    assert!(true);\n}"}),
+        json!({"action":"replace_lines","path":file,"start":6,"end":6,"content":"    assert_eq!(answer(), 2);"}),
+        json!({"action":"step_done"}),
+    ]);
+    let (outcome, ui, id) = start_and_run(&fx, &model, cargo_commands(), cfg()).await;
+    let outcome = outcome.unwrap_or_else(|e| panic!("{e:?}\n{}", ui.text()));
+    assert_eq!(outcome, Outcome::Passed, "{}", ui.text());
+    let seen = model.seen();
+    assert!(seen[2].messages.iter().any(|m| m.content.contains("its assertions cannot fail")), "{:#?}", seen[2].messages);
+    assert!(!seen[2].messages.iter().any(|m| m.content.contains("call step_done again to accept")), "a vacuous pass must not be offered for acceptance");
+    let session = Session::open(&fx.data, &id).unwrap();
+    assert!(session.state().plan[0].assertion.as_ref().unwrap().no_red);
+    assert!(std::fs::read_to_string(fx.ws.root().join(file)).unwrap().contains("assert_eq!(answer(), 2)"));
+}
+
+#[tokio::test]
+async fn a_step_over_several_files_gets_more_actions() {
+    let fx = fixture();
+    let names = ["a", "b", "c", "d", "e", "f"];
+    for name in names {
+        std::fs::write(fx.ws.root().join(format!("{name}.txt")), format!("{name} = 1\n")).unwrap();
+    }
+    let mut script = vec![json!({"action": "done", "files": ["src/config.txt", "check.sh"],
+        "notes": [{"text": "retries is set on line 2", "file": "src/config.txt", "start": 2, "end": 2}]})];
+    script.extend(names.iter().map(|name| json!({"action": "read", "path": format!("{name}.txt")})));
+    script.push(json!({"action": "step_done"}));
+    let model = ScriptedModel::actions(script);
+    let mut config = cfg();
+    config.execute_actions = Some(4);
+    let (outcome, ui, id) = start_and_run(&fx, &model, project(None, None), config).await;
+    // Seven actions: one past the base limit of 4, within the 9 two files allow.
+    assert_eq!(outcome.unwrap(), Outcome::Unverified, "{}", ui.text());
+    assert_eq!(stop_reason(&fx, &id), None);
+    assert_eq!(model.seen().len(), 8);
+}
+
+#[tokio::test]
+async fn a_read_without_path_and_start_is_not_guessed() {
+    let fx = fixture();
+    let mut script = quick_locate();
+    script.push(json!({"action": "read", "path": "src/config.txt", "start": 1}));
+    // The model meant "around line 2" and left out both: the top of the file would be a wasted read.
+    script.push(json!({"action": "read", "reason": "around line 2"}));
+    script.push(json!({"action": "read", "path": "src/config.txt", "start": 2}));
+    script.push(json!({"action": "step_done"}));
+    let model = ScriptedModel::actions(script);
+    let (outcome, ui, id) = start_and_run(&fx, &model, project(None, None), cfg()).await;
+    assert_eq!(outcome.unwrap(), Outcome::Unverified, "{}", ui.text());
+    assert_eq!(model.seen()[3].require_action.as_deref(), Some("read"));
+    assert!(!events(&fx, &id).iter().any(|e| e.data.get("path_assumed").is_some()));
 }

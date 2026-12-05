@@ -53,6 +53,13 @@ pub struct CheckOutcome {
     pub timed_out: bool,
     pub duration: Duration,
     pub errors: Vec<ExtractedError>,
+    /// Named tests that libtest reported as passed (not ignored or merely matched).
+    pub passed_tests: Vec<String>,
+    /// Sum of "N passed" over libtest summaries (`cargo test` only; also with `-q`).
+    pub passed_count: Option<usize>,
+    pub assertion_failures: Vec<String>,
+    /// Whole-line replacements rustc printed under `help:` of an error (0005 §9).
+    pub suggestions: Vec<Suggestion>,
     /// The feedback text for the model: verdict, extracted errors, cut raw output.
     pub feedback: String,
     pub truncated: bool,
@@ -146,9 +153,132 @@ pub async fn run_check(
         timed_out: output.timed_out,
         duration,
         errors,
+        passed_tests: if crate::is_cargo_test(argv) {
+            output.stdout.lines().filter_map(|line| {
+                line.trim().strip_prefix("test ")?.strip_suffix(" ... ok").map(str::to_owned)
+            }).collect()
+        } else {
+            Vec::new()
+        },
+        passed_count: crate::is_cargo_test(argv).then(|| {
+            output.stdout.lines().filter_map(|line| {
+                let rest = line.trim().strip_prefix("test result: ")?;
+                let before = rest.split(" passed").next()?;
+                before.rsplit(' ').next()?.parse::<usize>().ok()
+            }).sum()
+        }),
+        assertion_failures: if crate::is_cargo_test(argv) && !output.timed_out && output.code == Some(101) {
+            assertion_failures(&output.stdout)
+        } else {
+            Vec::new()
+        },
+        suggestions: if passed { Vec::new() } else { rust_suggestions(&raw) },
         feedback,
         truncated: truncated || output.truncated,
     })
+}
+
+/// One line rustc suggests replacing: `old` → `new` at `file:line` (as printed, with
+/// the code's own indentation).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Suggestion {
+    pub file: String,
+    pub line: usize,
+    pub old: String,
+    pub new: String,
+}
+
+static SUGGEST_MINUS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\s*(\d+) - (.*)$").unwrap());
+static SUGGEST_PLUS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\s*(\d+) \+ (.*)$").unwrap());
+static SUGGEST_CODE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\s*(\d+) \| (.*)$").unwrap());
+static SUGGEST_MARK: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\s*\| ( *)(\++)\s*$").unwrap());
+
+/// Single-line suggestions under `help:` of rustc errors: the `NNN - old` / `NNN + new`
+/// form, and the `NNN | new` line underlined only by `+++` (text inserted, e.g. `mut`).
+/// Multi-line or ambiguous suggestions are skipped.
+pub fn rust_suggestions(output: &str) -> Vec<Suggestion> {
+    let text = ANSI.replace_all(output, "");
+    let lines: Vec<&str> = text.lines().map(|l| l.trim_end_matches('\r')).collect();
+    let mut out: Vec<Suggestion> = Vec::new();
+    let (mut file, mut in_error) = (None::<String>, false);
+    let mut i = 0;
+    while i < lines.len() {
+        let line = lines[i];
+        if line.starts_with("error") {
+            in_error = true;
+        } else if line.starts_with("warning") {
+            in_error = false;
+        }
+        if let Some(arrow) = RUST_ARROW.captures(line) {
+            file = Some(clean_path(&arrow[1]));
+        }
+        let help = line.trim_start().starts_with("help:");
+        if !(help && in_error) || file.is_none() {
+            i += 1;
+            continue;
+        }
+        // The help block: until a blank line or the next top-level diagnostic.
+        let mut block = Vec::new();
+        let mut j = i + 1;
+        while j < lines.len() && !lines[j].trim().is_empty() && !lines[j].starts_with("error") && !lines[j].starts_with("warning") && !lines[j].trim_start().starts_with("help:") {
+            block.push(lines[j]);
+            j += 1;
+        }
+        let minus: Vec<_> = block.iter().filter_map(|l| SUGGEST_MINUS.captures(l)).collect();
+        let plus: Vec<_> = block.iter().filter_map(|l| SUGGEST_PLUS.captures(l)).collect();
+        let file_now = file.clone().unwrap_or_default();
+        if minus.len() == 1 && plus.len() == 1 && minus[0][1] == plus[0][1] {
+            out.push(Suggestion {
+                file: file_now,
+                line: minus[0][1].parse().unwrap_or(0),
+                old: minus[0][2].to_owned(),
+                new: plus[0][2].to_owned(),
+            });
+        } else if minus.is_empty() && plus.is_empty() {
+            let codes: Vec<usize> = (0..block.len()).filter(|&k| SUGGEST_CODE.is_match(block[k])).collect();
+            if let [k] = codes[..]
+                && let Some(mark) = block.get(k + 1).and_then(|l| SUGGEST_MARK.captures(l))
+                && let Some(code) = SUGGEST_CODE.captures(block[k])
+            {
+                let new = code[2].to_owned();
+                let (col, mut len) = (mark[1].len(), mark[2].len());
+                // `+++` underlines `mut` of an inserted `mut `: take the space too.
+                if new.as_bytes().get(col + len) == Some(&b' ') && (col == 0 || new.as_bytes().get(col - 1) == Some(&b' ')) {
+                    len += 1;
+                }
+                if col + len <= new.len() && new.is_char_boundary(col) && new.is_char_boundary(col + len) {
+                    out.push(Suggestion {
+                        file: file_now,
+                        line: code[1].parse().unwrap_or(0),
+                        old: format!("{}{}", &new[..col], &new[col + len..]),
+                        new,
+                    });
+                }
+            }
+        }
+        i = j;
+    }
+    out.retain(|s| s.line > 0 && s.old != s.new);
+    out.dedup_by(|a, b| a.file == b.file && a.line == b.line);
+    out
+}
+
+fn assertion_failures(stdout: &str) -> Vec<String> {
+    let mut failures = Vec::new();
+    let mut current = None;
+    for line in stdout.lines().map(str::trim) {
+        if let Some(name) = line.strip_prefix("---- ").and_then(|s| s.strip_suffix(" stdout ----")) {
+            current = Some(name);
+        } else if line == "failures:" || line.starts_with("test result:") {
+            current = None;
+        } else if (line.starts_with("assertion failed:") || line.starts_with("assertion `left ")
+            || line.starts_with("assertion `right ")) && let Some(name) = current.take()
+            && stdout.lines().any(|line| line.trim().strip_prefix("test ").and_then(|s| s.strip_suffix(" ... FAILED")) == Some(name))
+        {
+            failures.push(name.to_owned());
+        }
+    }
+    failures
 }
 
 /// Verdict, numbered errors, then the raw output cut to what is left of L.
@@ -453,6 +583,18 @@ mod tests {
             rendered(generic),
             ["lib/util.rb:42: at lib/util.rb:42 in `call' | detail one | detail two"]
         );
+    }
+
+    #[test]
+    fn rustc_single_line_suggestions_are_parsed() {
+        // Both from the line-edits reruns (E0308 char literal, E0596 missing `mut`).
+        let out = "error[E0308]: mismatched types\n   --> src\\safety\\permission\\safety.rs:557:33\n    |\n557 |             .trim_matches(['\"', \"'\", '\\u{2018}'])\n    |                                 ^^^ expected `char`, found `&str`\n    |\nhelp: if you meant to write a `char` literal, use single quotes\n    |\n557 -             .trim_matches(['\"', \"'\", '\\u{2018}'])\n557 +             .trim_matches(['\"', '\\'', '\\u{2018}'])\n    |\n\nerror[E0596]: cannot borrow `state` as mutable, as it is not declared as mutable\n   --> src\\model\\routing.rs:367:21\n    |\n367 |                     state.next_task_model = None;\n    |                     ^^^^^ cannot borrow as mutable\n    |\nhelp: consider changing this to be mutable\n    |\n360 |         let mut state = self.state();\n    |             +++\n\nwarning: unused variable: `x`\n  --> src/a.rs:1:5\nhelp: if this is intentional, prefix it with an underscore\n  |\n1 -     let x = 1;\n1 +     let _x = 1;\n";
+        let s = rust_suggestions(out);
+        assert_eq!(s.len(), 2, "{s:?}");
+        assert_eq!(s[0].file, "src/safety/permission/safety.rs");
+        assert_eq!((s[0].line, s[0].new.as_str()), (557, "            .trim_matches(['\"', '\\'', '\\u{2018}'])"));
+        assert_eq!(s[1].file, "src/model/routing.rs");
+        assert_eq!((s[1].line, s[1].old.as_str(), s[1].new.as_str()), (360, "        let state = self.state();", "        let mut state = self.state();"));
     }
 
     #[test]

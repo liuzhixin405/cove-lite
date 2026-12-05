@@ -248,7 +248,7 @@ fn request_body_schema_mode_and_required_action() {
     let mut opts = schema_opts();
     let schema = |body: Value| body["response_format"]["json_schema"]["schema"].clone();
     let body = client.request_body(&msgs(), &EXECUTE_ACTIONS, &opts);
-    assert_eq!(schema(body)["oneOf"].as_array().unwrap().len(), 7);
+    assert_eq!(schema(body)["oneOf"].as_array().unwrap().len(), 9);
     opts.schema_mode = Some(SchemaMode::Flat);
     let body = client.request_body(&msgs(), &EXECUTE_ACTIONS, &opts);
     assert_eq!(schema(body)["required"], json!(["action"]));
@@ -326,6 +326,57 @@ async fn retries_5xx_on_schedule_then_succeeds() {
         .collect();
     assert_eq!(delays.len(), 3);
     assert_eq!(delays[2], Duration::from_millis(120));
+}
+
+#[tokio::test]
+async fn a_grammar_exception_from_the_server_is_answered_without_decoding_constraints() {
+    // The same prompt made llama.cpp's grammar sampler throw on every retry (final eval, twice):
+    // the task was lost. Asked once without `response_format`, the model still answers in JSON.
+    let broken = Reply::Status(
+        500,
+        r#"{"error":{"code":500,"message":"got exception: Unexpected empty grammar stack after accepting piece: / (14)"}}"#.into(),
+    );
+    let fake = serve(vec![
+        broken.clone(),
+        broken.clone(),
+        broken.clone(),
+        broken,
+        ok_stream("```json\n{\"action\":\"note\",\"text\":\"t\"}\n```"),
+    ])
+    .await;
+    let reply = client(&fake.url)
+        .call(&msgs(), &LOCATE_ACTIONS, &schema_opts(), &CancellationToken::new())
+        .await
+        .unwrap();
+    assert_eq!(reply.action.action, "note");
+    let bodies = fake.bodies.lock().await;
+    assert_eq!(bodies.len(), 5);
+    assert!(bodies[3].1.get("response_format").is_some());
+    assert!(bodies[4].1.get("response_format").is_none());
+}
+
+#[tokio::test]
+async fn a_5xx_retry_samples_with_a_new_seed() {
+    // llama.cpp answered 500 "Unexpected empty grammar stack" for one particular sampled
+    // sequence (the final eval lost a whole task to it): the same seed would repeat it.
+    let broken = Reply::Status(
+        500,
+        r#"{"error":{"code":500,"message":"got exception: Unexpected empty grammar stack after accepting piece: / (14)"}}"#.into(),
+    );
+    let fake = serve(vec![broken.clone(), broken, ok_stream(r#"{"action":"note","text":"t"}"#)]).await;
+    let mut config = ClientConfig::new(&fake.url);
+    config.retry = RetryPolicy { delays: vec![Duration::from_millis(10); 3] };
+    let mut opts = schema_opts();
+    opts.extra.insert("seed".into(), json!(1));
+    let reply = Client::new(config)
+        .unwrap()
+        .call(&msgs(), &LOCATE_ACTIONS, &opts, &CancellationToken::new())
+        .await
+        .unwrap();
+    assert_eq!(reply.usage.attempts, 3);
+    let bodies = fake.bodies.lock().await;
+    let seeds: Vec<i64> = bodies.iter().map(|(_, b)| b["seed"].as_i64().unwrap()).collect();
+    assert_eq!(seeds, [1, 2, 3]);
 }
 
 #[tokio::test]

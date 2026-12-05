@@ -21,14 +21,16 @@ pub mod write;
 mod matching;
 
 pub use cl_budget::text::CostFn;
-pub use edit::{EditArgs, EditPlan, LineChange, MatchKind, plan_edit};
+pub use edit::{
+    EditArgs, EditPlan, LineChange, LineEditArgs, LineTarget, MatchKind, plan_edit, plan_lines,
+};
 pub use ledger::{EditCheck, ReadLedger};
 pub use read::{ReadArgs, read, read_with_outline};
 pub use repomap::RepoMap;
 pub use result::{ErrorCode, ToolResult};
 pub use search::{SearchArgs, SearchEngine, search, search_with};
 pub use shell::{ShellBlocked, ShellPlan, ShellRun, plan_shell, run_shell};
-pub use verify::{CheckOutcome, ExtractedError, extract_errors, run_check};
+pub use verify::{CheckOutcome, ExtractedError, Suggestion, extract_errors, run_check};
 pub use write::{WriteArgs, WritePlan, plan_write};
 
 use cl_infra::Workspace;
@@ -142,7 +144,7 @@ impl VerifyKind {
     }
 }
 
-fn is_cargo_test(argv: &[String]) -> bool {
+pub fn is_cargo_test(argv: &[String]) -> bool {
     let program = argv.first().map(|p| {
         std::path::Path::new(p)
             .file_stem()

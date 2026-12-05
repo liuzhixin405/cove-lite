@@ -188,6 +188,7 @@ fn stage_config(opts: &Opts, settings: &Settings, window: usize) -> Result<Stage
         seed: opts.seed,
         check_timeout: settings.check_timeout.map(std::time::Duration::from_secs),
         schema_mode: settings.schema_mode,
+        execute_actions: opts.execute_actions,
         ..StageConfig::default()
     };
     if let Some(t) = opts.temperature {
