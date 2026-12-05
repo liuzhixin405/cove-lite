@@ -1,0 +1,179 @@
+{
+  "schema_version": 1,
+  "info": {
+    "runner_version": "0.1.0",
+    "agent": "command:[\"D:\\\\github\\\\cove-lite\\\\target-eval\\\\rel\\\\release\\\\cove-lite.exe\",\"run\",\"--workspace\",\"{workdir}\",\"--prompt-file\",\"{prompt_file}\",\"--data-dir\",\"{data_dir}\",\"--seed\",\"{seed}\",\"--window\",\"{window}\",\"--mode\",\"eval\",\"--non-interactive\",\"--schema\",\"flat\",\"--execute-actions\",\"30\"]",
+    "tiers": [
+      {
+        "label": "54k",
+        "window": 55296
+      }
+    ],
+    "seeds": [
+      "1"
+    ],
+    "repeat": 1,
+    "tasks_dir": "D:\\github\\cove-lite\\eval\\tasks",
+    "repos_file": "D:\\github\\cove-lite\\eval\\repos.toml",
+    "tasks": [
+      "cove-live-output"
+    ],
+    "extra_env": [
+      "CARGO_TARGET_DIR"
+    ],
+    "agent_timeout_secs": 1800.0,
+    "check_timeout_secs": 600.0,
+    "started_at": "2026-12-05T07:56:27Z",
+    "finished_at": "2026-12-05T08:09:19Z"
+  },
+  "invalid_ratio": 0.0,
+  "void": false,
+  "records": [
+    {
+      "task": "cove-live-output",
+      "category": "feature",
+      "files_touched": 5,
+      "split": "holdout",
+      "tier": "54k",
+      "window": 55296,
+      "seed": "1",
+      "repeat": 0,
+      "agent": "command:[\"D:\\\\github\\\\cove-lite\\\\target-eval\\\\rel\\\\release\\\\cove-lite.exe\",\"run\",\"--workspace\",\"{workdir}\",\"--prompt-file\",\"{prompt_file}\",\"--data-dir\",\"{data_dir}\",\"--seed\",\"{seed}\",\"--window\",\"{window}\",\"--mode\",\"eval\",\"--non-interactive\",\"--schema\",\"flat\",\"--execute-actions\",\"30\"]",
+      "verdict": "fail",
+      "invalid_reason": null,
+      "agent_argv": [
+        "D:\\github\\cove-lite\\target-eval\\rel\\release\\cove-lite.exe",
+        "run",
+        "--workspace",
+        "C:\\Users\\Lenovo\\.copilot\\session-state\\d1ecbf08-2b6b-492e-97d4-33c6d5d706b1\\files\\eval-line-edits\\cove-live-output-16820-158617400-0\\wt",
+        "--prompt-file",
+        "C:\\Users\\Lenovo\\.copilot\\session-state\\d1ecbf08-2b6b-492e-97d4-33c6d5d706b1\\files\\eval-line-edits\\cove-live-output-16820-158617400-0\\prompt.md",
+        "--data-dir",
+        "C:\\Users\\Lenovo\\.copilot\\session-state\\d1ecbf08-2b6b-492e-97d4-33c6d5d706b1\\files\\eval-line-edits\\cove-live-output-16820-158617400-0\\data",
+        "--seed",
+        "1",
+        "--window",
+        "55296",
+        "--mode",
+        "eval",
+        "--non-interactive",
+        "--schema",
+        "flat",
+        "--execute-actions",
+        "30"
+      ],
+      "agent_exit_code": 3,
+      "agent_timed_out": false,
+      "agent_secs": 606.6236242,
+      "total_secs": 771.8811799,
+      "setup": [
+        {
+          "argv": [
+            "cargo",
+            "test",
+            "--offline",
+            "--lib",
+            "--no-run"
+          ],
+          "exit_code": 0,
+          "timed_out": false,
+          "secs": 86.9837543,
+          "log": "D:\\github\\cove-lite\\eval\\results\\20261205-qwen4-evidence-retry-live-s1\\runs\\cove-live-output\\54k\\0-1\\02-setup.log",
+          "output_tail": "    Blocking waiting for file lock on package cache\n   Compiling cove v0.3.3 (C:\\Users\\Lenovo\\.copilot\\session-state\\d1ecbf08-2b6b-492e-97d4-33c6d5d706b1\\files\\eval-line-edits\\cove-live-output-16820-158617400-0\\wt)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 26s\n  Executable unittests src\\lib.rs (D:\\github\\cove-lite\\target-eval\\task-target\\debug\\deps\\cove-5afb60d09b4bb9c9.exe)\n"
+        }
+      ],
+      "judge": [
+        {
+          "argv": [
+            "cargo",
+            "test",
+            "--offline",
+            "--test",
+            "hidden_live_output"
+          ],
+          "exit_code": 101,
+          "timed_out": false,
+          "secs": 42.8971113,
+          "log": "D:\\github\\cove-lite\\eval\\results\\20261205-qwen4-evidence-retry-live-s1\\runs\\cove-live-output\\54k\\0-1\\05-judge.log",
+          "output_tail": "   Compiling cove v0.3.3 (C:\\Users\\Lenovo\\.copilot\\session-state\\d1ecbf08-2b6b-492e-97d4-33c6d5d706b1\\files\\eval-line-edits\\cove-live-output-16820-158617400-0\\wt)\nerror[E0425]: cannot find function `set_live_output` in module `cove::app::ui`\n  --> tests\\hidden_live_output.rs:73:20\n   |\n73 |     cove::app::ui::set_live_output(false);\n   |                    ^^^^^^^^^^^^^^^ not found in `cove::app::ui`\n\nerror[E0425]: cannot find function `set_live_output` in module `cove::app::ui`\n  --> tests\\hidden_live_output.rs:74:20\n   |\n74 |     cove::app::ui::set_live_output(true);\n   |                    ^^^^^^^^^^^^^^^ not found in `cove::app::ui`\n\nFor more information about this error, try `rustc --explain E0425`.\nerror: could not compile `cove` (test \"hidden_live_output\") due to 2 previous errors\nwarning: build failed, waiting for other jobs to finish...\n"
+        }
+      ],
+      "check": [
+        {
+          "argv": [
+            "cargo",
+            "build",
+            "--offline"
+          ],
+          "exit_code": 0,
+          "timed_out": false,
+          "secs": 1.7864396,
+          "log": "D:\\github\\cove-lite\\eval\\results\\20261205-qwen4-evidence-retry-live-s1\\runs\\cove-live-output\\54k\\0-1\\06-check.log",
+          "output_tail": "    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.58s\n"
+        },
+        {
+          "argv": [
+            "cargo",
+            "test",
+            "--offline",
+            "--lib",
+            "config::"
+          ],
+          "exit_code": 0,
+          "timed_out": false,
+          "secs": 27.5235621,
+          "log": "D:\\github\\cove-lite\\eval\\results\\20261205-qwen4-evidence-retry-live-s1\\runs\\cove-live-output\\54k\\0-1\\07-check.log",
+          "output_tail": "   Compiling cove v0.3.3 (C:\\Users\\Lenovo\\.copilot\\session-state\\d1ecbf08-2b6b-492e-97d4-33c6d5d706b1\\files\\eval-line-edits\\cove-live-output-16820-158617400-0\\wt)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 24.66s\n     Running unittests src\\lib.rs (D:\\github\\cove-lite\\target-eval\\task-target\\debug\\deps\\cove-5afb60d09b4bb9c9.exe)\n\nrunning 7 tests\ntest config::tests::base_urls_accept_pasted_endpoints ... ok\ntest config::tests::aliases_resolve_to_catalog_entries ... ok\ntest config::tests::unsupported_config_keys_are_reported_not_rejected ... ok\ntest config::tests::profile_provider_replaces_root_provider ... ok\ntest config::tests::documented_example_config_loads_without_warnings ... ok\ntest config::trust::tests::budget_raise_needs_trust_and_bad_files_warn ... ok\ntest config::trust::tests::untrusted_project_config_applies_only_safe_keys ... ok\n\ntest result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 262 filtered out; finished in 0.05s\n\n"
+        }
+      ],
+      "diff_file": "D:\\github\\cove-lite\\eval\\results\\20261205-qwen4-evidence-retry-live-s1\\runs\\cove-live-output\\54k\\0-1\\agent.diff",
+      "diff_bytes": 1871,
+      "events_file": "D:\\github\\cove-lite\\eval\\results\\20261205-qwen4-evidence-retry-live-s1\\runs\\cove-live-output\\54k\\0-1\\events.jsonl",
+      "run_dir": "D:\\github\\cove-lite\\eval\\results\\20261205-qwen4-evidence-retry-live-s1\\runs\\cove-live-output\\54k\\0-1",
+      "worktree": "C:\\Users\\Lenovo\\.copilot\\session-state\\d1ecbf08-2b6b-492e-97d4-33c6d5d706b1\\files\\eval-line-edits\\cove-live-output-16820-158617400-0\\wt",
+      "cleanup_ok": true,
+      "cleanup_error": null,
+      "metrics": {
+        "events": 170,
+        "events_parse_errors": 0,
+        "model_calls": 46,
+        "model_calls_by_stage": {
+          "execute": 30,
+          "locate": 16
+        },
+        "input_tokens": 430863,
+        "output_tokens": 2712,
+        "max_input_tokens": 12242,
+        "count_error": {
+          "n": 46,
+          "min": 1.0,
+          "median": 1.0,
+          "max": 1.0
+        },
+        "cache_hit_ratio": 0.8715229666970707,
+        "cache_hit_ratio_same_step": 0.8851154634686647,
+        "cache_hit_ratio_cross_stage": 0.0,
+        "format_errors": 8,
+        "stops": {
+          "action_limit": 1
+        },
+        "edit_exact": 6,
+        "edit_whitespace": 0,
+        "edit_failed": 0,
+        "stale_read": 0,
+        "actions": 38,
+        "actions_with_notes": 7,
+        "actions_with_verify": 0,
+        "actions_with_finish": 0,
+        "note_calls": 5,
+        "step_done_calls": 0,
+        "agent_outcome": "stopped",
+        "last_stage": "stopped",
+        "last_stop_reason": "action_limit",
+        "schema": "flat",
+        "checks": 0,
+        "checks_passed": 0
+      }
+    }
+  ]
+}

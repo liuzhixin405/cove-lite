@@ -28,7 +28,7 @@
     "agent_timeout_secs": null,
     "check_timeout_secs": 600.0,
     "started_at": "2026-12-04T12:19:01Z",
-    "finished_at": "2026-12-04T12:42:37Z"
+    "finished_at": "2026-12-04T12:55:08Z"
   },
   "invalid_ratio": 0.0,
   "void": false,
@@ -303,6 +303,136 @@
         "last_stop_reason": "action_limit",
         "schema": "flat",
         "checks": 1,
+        "checks_passed": 0
+      }
+    },
+    {
+      "task": "cove-live-output",
+      "category": "feature",
+      "files_touched": 5,
+      "split": "holdout",
+      "tier": "32k",
+      "window": 32768,
+      "seed": "1",
+      "repeat": 0,
+      "agent": "command:[\"D:\\\\github\\\\cove-lite\\\\target-eval\\\\bin7\\\\cove-lite.exe\",\"run\",\"--workspace\",\"{workdir}\",\"--prompt-file\",\"{prompt_file}\",\"--data-dir\",\"{data_dir}\",\"--seed\",\"{seed}\",\"--window\",\"{window}\",\"--mode\",\"eval\",\"--non-interactive\",\"--schema\",\"flat\"]",
+      "verdict": "fail",
+      "invalid_reason": null,
+      "agent_argv": [
+        "D:\\github\\cove-lite\\target-eval\\bin7\\cove-lite.exe",
+        "run",
+        "--workspace",
+        "C:\\WINDOWS\\TEMP\\cl-eval\\cove-live-output-48960-020743800-4\\wt",
+        "--prompt-file",
+        "C:\\WINDOWS\\TEMP\\cl-eval\\cove-live-output-48960-020743800-4\\prompt.md",
+        "--data-dir",
+        "C:\\WINDOWS\\TEMP\\cl-eval\\cove-live-output-48960-020743800-4\\data",
+        "--seed",
+        "1",
+        "--window",
+        "32768",
+        "--mode",
+        "eval",
+        "--non-interactive",
+        "--schema",
+        "flat"
+      ],
+      "agent_exit_code": 3,
+      "agent_timed_out": false,
+      "agent_secs": 639.5117248,
+      "total_secs": 751.2661195,
+      "setup": [
+        {
+          "argv": [
+            "cargo",
+            "test",
+            "--offline",
+            "--lib",
+            "--no-run"
+          ],
+          "exit_code": 0,
+          "timed_out": false,
+          "secs": 79.376559,
+          "log": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-flat-s1-d4b\\runs\\cove-live-output\\32k\\0-1\\02-setup.log",
+          "output_tail": "   Compiling cove v0.3.3 (C:\\WINDOWS\\TEMP\\cl-eval\\cove-live-output-48960-020743800-4\\wt)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 19s\n  Executable unittests src\\lib.rs (D:\\github\\cove-lite\\target-eval\\task-target\\debug\\deps\\cove-5afb60d09b4bb9c9.exe)\n"
+        }
+      ],
+      "judge": [
+        {
+          "argv": [
+            "cargo",
+            "test",
+            "--offline",
+            "--test",
+            "hidden_live_output"
+          ],
+          "exit_code": 101,
+          "timed_out": false,
+          "secs": 15.5276352,
+          "log": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-flat-s1-d4b\\runs\\cove-live-output\\32k\\0-1\\05-judge.log",
+          "output_tail": "   Compiling cove v0.3.3 (C:\\WINDOWS\\TEMP\\cl-eval\\cove-live-output-48960-020743800-4\\wt)\nerror[E0063]: missing field `live_output` in initializer of `Settings`\n    --> src\\config\\mod.rs:1071:12\n     |\n1071 |         Ok(Self {\n     |            ^^^^ missing `live_output`\n\nFor more information about this error, try `rustc --explain E0063`.\nerror: could not compile `cove` (lib) due to 1 previous error\n"
+        }
+      ],
+      "check": [
+        {
+          "argv": [
+            "cargo",
+            "build",
+            "--offline"
+          ],
+          "exit_code": 101,
+          "timed_out": false,
+          "secs": 14.6322761,
+          "log": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-flat-s1-d4b\\runs\\cove-live-output\\32k\\0-1\\06-check.log",
+          "output_tail": "   Compiling cove v0.3.3 (C:\\WINDOWS\\TEMP\\cl-eval\\cove-live-output-48960-020743800-4\\wt)\nerror[E0063]: missing field `live_output` in initializer of `Settings`\n    --> src\\config\\mod.rs:1071:12\n     |\n1071 |         Ok(Self {\n     |            ^^^^ missing `live_output`\n\nFor more information about this error, try `rustc --explain E0063`.\nerror: could not compile `cove` (lib) due to 1 previous error\n"
+        }
+      ],
+      "diff_file": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-flat-s1-d4b\\runs\\cove-live-output\\32k\\0-1\\agent.diff",
+      "diff_bytes": 510,
+      "events_file": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-flat-s1-d4b\\runs\\cove-live-output\\32k\\0-1\\events.jsonl",
+      "run_dir": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-flat-s1-d4b\\runs\\cove-live-output\\32k\\0-1",
+      "worktree": "C:\\WINDOWS\\TEMP\\cl-eval\\cove-live-output-48960-020743800-4\\wt",
+      "cleanup_ok": true,
+      "cleanup_error": null,
+      "metrics": {
+        "events": 78,
+        "events_parse_errors": 0,
+        "model_calls": 17,
+        "model_calls_by_stage": {
+          "execute": 6,
+          "locate": 11
+        },
+        "input_tokens": 111141,
+        "output_tokens": 4642,
+        "max_input_tokens": 12502,
+        "count_error": {
+          "n": 17,
+          "min": 1.0,
+          "median": 1.0,
+          "max": 1.0
+        },
+        "cache_hit_ratio": 0.6975103697105479,
+        "cache_hit_ratio_same_step": 0.7424520065622212,
+        "cache_hit_ratio_cross_stage": 0.023348694316436252,
+        "format_errors": 0,
+        "stops": {
+          "k_fix": 1
+        },
+        "edit_exact": 3,
+        "edit_whitespace": 0,
+        "edit_failed": 0,
+        "stale_read": 0,
+        "actions": 17,
+        "actions_with_notes": 4,
+        "actions_with_verify": 3,
+        "actions_with_finish": 0,
+        "note_calls": 0,
+        "step_done_calls": 0,
+        "agent_outcome": "stopped",
+        "last_stage": "stopped",
+        "last_stop_reason": "k_fix",
+        "schema": "flat",
+        "checks": 3,
         "checks_passed": 0
       }
     }

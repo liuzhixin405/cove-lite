@@ -1,0 +1,163 @@
+{
+  "schema_version": 1,
+  "info": {
+    "runner_version": "0.1.0",
+    "agent": "command:[\"D:\\\\github\\\\cove-lite\\\\target-eval\\\\bin8\\\\cove-lite.exe\",\"run\",\"--workspace\",\"{workdir}\",\"--prompt-file\",\"{prompt_file}\",\"--data-dir\",\"{data_dir}\",\"--seed\",\"{seed}\",\"--window\",\"{window}\",\"--mode\",\"eval\",\"--non-interactive\",\"--schema\",\"flat\"]",
+    "tiers": [
+      {
+        "label": "54k",
+        "window": 55296
+      }
+    ],
+    "seeds": [
+      "1"
+    ],
+    "repeat": 1,
+    "tasks_dir": "D:\\github\\cove-lite\\eval\\tasks",
+    "repos_file": "D:\\github\\cove-lite\\eval\\repos.toml",
+    "tasks": [
+      "cove-model-next"
+    ],
+    "extra_env": [
+      "CARGO_TARGET_DIR"
+    ],
+    "agent_timeout_secs": 1200.0,
+    "check_timeout_secs": 600.0,
+    "started_at": "2026-12-04T14:22:40Z",
+    "finished_at": "2026-12-04T14:44:37Z"
+  },
+  "invalid_ratio": 0.0,
+  "void": false,
+  "records": [
+    {
+      "task": "cove-model-next",
+      "category": "feature",
+      "files_touched": 2,
+      "split": "dev",
+      "tier": "54k",
+      "window": 55296,
+      "seed": "1",
+      "repeat": 0,
+      "agent": "command:[\"D:\\\\github\\\\cove-lite\\\\target-eval\\\\bin8\\\\cove-lite.exe\",\"run\",\"--workspace\",\"{workdir}\",\"--prompt-file\",\"{prompt_file}\",\"--data-dir\",\"{data_dir}\",\"--seed\",\"{seed}\",\"--window\",\"{window}\",\"--mode\",\"eval\",\"--non-interactive\",\"--schema\",\"flat\"]",
+      "verdict": "fail",
+      "invalid_reason": null,
+      "agent_argv": [
+        "D:\\github\\cove-lite\\target-eval\\bin8\\cove-lite.exe",
+        "run",
+        "--workspace",
+        "C:\\Users\\Lenovo\\.copilot\\session-state\\d1ecbf08-2b6b-492e-97d4-33c6d5d706b1\\files\\eval-b12977-model-next\\cove-model-next-11356-394425100-0\\wt",
+        "--prompt-file",
+        "C:\\Users\\Lenovo\\.copilot\\session-state\\d1ecbf08-2b6b-492e-97d4-33c6d5d706b1\\files\\eval-b12977-model-next\\cove-model-next-11356-394425100-0\\prompt.md",
+        "--data-dir",
+        "C:\\Users\\Lenovo\\.copilot\\session-state\\d1ecbf08-2b6b-492e-97d4-33c6d5d706b1\\files\\eval-b12977-model-next\\cove-model-next-11356-394425100-0\\data",
+        "--seed",
+        "1",
+        "--window",
+        "55296",
+        "--mode",
+        "eval",
+        "--non-interactive",
+        "--schema",
+        "flat"
+      ],
+      "agent_exit_code": null,
+      "agent_timed_out": true,
+      "agent_secs": 1200.3387462,
+      "total_secs": 1317.1652049,
+      "setup": [
+        {
+          "argv": [
+            "cargo",
+            "test",
+            "--offline",
+            "--lib",
+            "--no-run"
+          ],
+          "exit_code": 0,
+          "timed_out": false,
+          "secs": 67.79259,
+          "log": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-b12977-54k-model-next-s1\\runs\\cove-model-next\\54k\\0-1\\02-setup.log",
+          "output_tail": "   Compiling cove v0.3.3 (C:\\Users\\Lenovo\\.copilot\\session-state\\d1ecbf08-2b6b-492e-97d4-33c6d5d706b1\\files\\eval-b12977-model-next\\cove-model-next-11356-394425100-0\\wt)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 07s\n  Executable unittests src\\lib.rs (D:\\github\\cove-lite\\target-eval\\task-target\\debug\\deps\\cove-5afb60d09b4bb9c9.exe)\n"
+        }
+      ],
+      "judge": [
+        {
+          "argv": [
+            "cargo",
+            "test",
+            "--offline",
+            "--test",
+            "hidden_model_next"
+          ],
+          "exit_code": 101,
+          "timed_out": false,
+          "secs": 41.4142939,
+          "log": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-b12977-54k-model-next-s1\\runs\\cove-model-next\\54k\\0-1\\05-judge.log",
+          "output_tail": "cope\n  --> tests\\hidden_model_next.rs:44:23\n   |\n44 |     assert_eq!(router.pin_next_task(\"other-model\").unwrap(), \"other-model\");\n   |                       ^^^^^^^^^^^^^ method not found in `ModelRouter`\n\nerror[E0599]: no method named `pin_next_task` found for struct `ModelRouter` in the current scope\n  --> tests\\hidden_model_next.rs:53:12\n   |\n53 |     router.pin_next_task(\"main\").unwrap();\n   |            ^^^^^^^^^^^^^ method not found in `ModelRouter`\n\nerror[E0599]: no method named `pin_next_task` found for struct `ModelRouter` in the current scope\n  --> tests\\hidden_model_next.rs:54:20\n   |\n54 |     assert!(router.pin_next_task(\"auto\").is_ok());\n   |                    ^^^^^^^^^^^^^ method not found in `ModelRouter`\n\nerror[E0599]: no method named `pin_next_task` found for struct `ModelRouter` in the current scope\n  --> tests\\hidden_model_next.rs:59:12\n   |\n59 |     router.pin_next_task(\"main\").unwrap();\n   |            ^^^^^^^^^^^^^ method not found in `ModelRouter`\n\nerror[E0599]: no method named `pin_next_task` found for struct `ModelRouter` in the current scope\n  --> tests\\hidden_model_next.rs:60:20\n   |\n60 |     assert!(router.pin_next_task(\"\").is_ok());\n   |                    ^^^^^^^^^^^^^ method not found in `ModelRouter`\n\nerror[E0599]: no method named `pin_next_task` found for struct `ModelRouter` in the current scope\n  --> tests\\hidden_model_next.rs:68:20\n   |\n68 |     assert!(router.pin_next_task(\"fast\").is_err());\n   |                    ^^^^^^^^^^^^^ method not found in `ModelRouter`\n\nerror[E0599]: no method named `pin_next_task` found for struct `ModelRouter` in the current scope\n  --> tests\\hidden_model_next.rs:73:12\n   |\n73 |     router.pin_next_task(\"other-model\").unwrap();\n   |            ^^^^^^^^^^^^^ method not found in `ModelRouter`\n\nFor more information about this error, try `rustc --explain E0599`.\nerror: could not compile `cove` (test \"hidden_model_next\") due to 9 previous errors\nwarning: build failed, waiting for other jobs to finish...\n"
+        }
+      ],
+      "check": [
+        {
+          "argv": [
+            "cargo",
+            "test",
+            "--offline",
+            "--lib",
+            "model::routing"
+          ],
+          "exit_code": 0,
+          "timed_out": false,
+          "secs": 1.6414492,
+          "log": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-b12977-54k-model-next-s1\\runs\\cove-model-next\\54k\\0-1\\06-check.log",
+          "output_tail": "warning: field `next_task` is never read\n   --> src\\model\\routing.rs:142:5\n    |\n129 | struct State {\n    |        ----- field in this struct\n...\n142 |     next_task: Option<String>,\n    |     ^^^^^^^^^\n    |\n    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default\n\nwarning: method `take_next_task` is never used\n   --> src\\model\\routing.rs:183:8\n    |\n145 | impl State {\n    | ---------- method in this implementation\n...\n183 |     fn take_next_task(&mut self) -> Option<String> {\n    |        ^^^^^^^^^^^^^^\n\nwarning: `cove` (lib test) generated 2 warnings\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.34s\n     Running unittests src\\lib.rs (D:\\github\\cove-lite\\target-eval\\task-target\\debug\\deps\\cove-5afb60d09b4bb9c9.exe)\n\nrunning 3 tests\ntest model::routing::tests::unknown_fast_model_is_billed_like_the_main_model ... ok\ntest model::routing::tests::classifier_weighs_keywords_length_files_failures_and_budget ... ok\ntest model::routing::tests::routing_escalation_and_follow_ups ... ok\n\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 264 filtered out; finished in 0.01s\n\n"
+        }
+      ],
+      "diff_file": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-b12977-54k-model-next-s1\\runs\\cove-model-next\\54k\\0-1\\agent.diff",
+      "diff_bytes": 695,
+      "events_file": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-b12977-54k-model-next-s1\\runs\\cove-model-next\\54k\\0-1\\events.jsonl",
+      "run_dir": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-b12977-54k-model-next-s1\\runs\\cove-model-next\\54k\\0-1",
+      "worktree": "C:\\Users\\Lenovo\\.copilot\\session-state\\d1ecbf08-2b6b-492e-97d4-33c6d5d706b1\\files\\eval-b12977-model-next\\cove-model-next-11356-394425100-0\\wt",
+      "cleanup_ok": true,
+      "cleanup_error": null,
+      "metrics": {
+        "events": 100,
+        "events_parse_errors": 0,
+        "model_calls": 25,
+        "model_calls_by_stage": {
+          "execute": 14,
+          "locate": 11
+        },
+        "input_tokens": 166490,
+        "output_tokens": 3322,
+        "max_input_tokens": 10976,
+        "count_error": {
+          "n": 25,
+          "min": 1.0,
+          "median": 1.0,
+          "max": 1.0
+        },
+        "cache_hit_ratio": 0.7267703765991952,
+        "cache_hit_ratio_same_step": 0.7585356826977964,
+        "cache_hit_ratio_cross_stage": 0.04471299093655589,
+        "format_errors": 1,
+        "stops": {},
+        "edit_exact": 2,
+        "edit_whitespace": 0,
+        "edit_failed": 1,
+        "stale_read": 0,
+        "actions": 24,
+        "actions_with_notes": 3,
+        "actions_with_verify": 3,
+        "actions_with_finish": 0,
+        "note_calls": 2,
+        "step_done_calls": 0,
+        "agent_outcome": null,
+        "last_stage": "execute",
+        "last_stop_reason": null,
+        "schema": "flat",
+        "checks": 2,
+        "checks_passed": 2
+      }
+    }
+  ]
+}

@@ -1,0 +1,165 @@
+{
+  "schema_version": 1,
+  "info": {
+    "runner_version": "0.1.0",
+    "agent": "command:[\"D:\\\\github\\\\cove-lite\\\\target-eval\\\\rel\\\\release\\\\cove-lite.exe\",\"run\",\"--workspace\",\"{workdir}\",\"--prompt-file\",\"{prompt_file}\",\"--data-dir\",\"{data_dir}\",\"--seed\",\"{seed}\",\"--window\",\"{window}\",\"--mode\",\"eval\",\"--non-interactive\",\"--schema\",\"flat\"]",
+    "tiers": [
+      {
+        "label": "54k",
+        "window": 55296
+      }
+    ],
+    "seeds": [
+      "1"
+    ],
+    "repeat": 1,
+    "tasks_dir": "D:\\github\\cove-lite\\eval\\tasks",
+    "repos_file": "D:\\github\\cove-lite\\eval\\repos.toml",
+    "tasks": [
+      "cove-model-next"
+    ],
+    "extra_env": [
+      "CARGO_TARGET_DIR"
+    ],
+    "agent_timeout_secs": 1200.0,
+    "check_timeout_secs": 600.0,
+    "started_at": "2026-12-04T14:57:54Z",
+    "finished_at": "2026-12-04T15:10:44Z"
+  },
+  "invalid_ratio": 0.0,
+  "void": false,
+  "records": [
+    {
+      "task": "cove-model-next",
+      "category": "feature",
+      "files_touched": 2,
+      "split": "dev",
+      "tier": "54k",
+      "window": 55296,
+      "seed": "1",
+      "repeat": 0,
+      "agent": "command:[\"D:\\\\github\\\\cove-lite\\\\target-eval\\\\rel\\\\release\\\\cove-lite.exe\",\"run\",\"--workspace\",\"{workdir}\",\"--prompt-file\",\"{prompt_file}\",\"--data-dir\",\"{data_dir}\",\"--seed\",\"{seed}\",\"--window\",\"{window}\",\"--mode\",\"eval\",\"--non-interactive\",\"--schema\",\"flat\"]",
+      "verdict": "fail",
+      "invalid_reason": null,
+      "agent_argv": [
+        "D:\\github\\cove-lite\\target-eval\\rel\\release\\cove-lite.exe",
+        "run",
+        "--workspace",
+        "C:\\Users\\Lenovo\\.copilot\\session-state\\d1ecbf08-2b6b-492e-97d4-33c6d5d706b1\\files\\eval-b12977-model-next\\cove-model-next-2860-326341400-0\\wt",
+        "--prompt-file",
+        "C:\\Users\\Lenovo\\.copilot\\session-state\\d1ecbf08-2b6b-492e-97d4-33c6d5d706b1\\files\\eval-b12977-model-next\\cove-model-next-2860-326341400-0\\prompt.md",
+        "--data-dir",
+        "C:\\Users\\Lenovo\\.copilot\\session-state\\d1ecbf08-2b6b-492e-97d4-33c6d5d706b1\\files\\eval-b12977-model-next\\cove-model-next-2860-326341400-0\\data",
+        "--seed",
+        "1",
+        "--window",
+        "55296",
+        "--mode",
+        "eval",
+        "--non-interactive",
+        "--schema",
+        "flat"
+      ],
+      "agent_exit_code": 3,
+      "agent_timed_out": false,
+      "agent_secs": 689.5110174,
+      "total_secs": 769.8064051,
+      "setup": [
+        {
+          "argv": [
+            "cargo",
+            "test",
+            "--offline",
+            "--lib",
+            "--no-run"
+          ],
+          "exit_code": 0,
+          "timed_out": false,
+          "secs": 46.3540995,
+          "log": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-b12977-54k-model-next-s1-short-edit\\runs\\cove-model-next\\54k\\0-1\\02-setup.log",
+          "output_tail": "   Compiling cove v0.3.3 (C:\\Users\\Lenovo\\.copilot\\session-state\\d1ecbf08-2b6b-492e-97d4-33c6d5d706b1\\files\\eval-b12977-model-next\\cove-model-next-2860-326341400-0\\wt)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 46.02s\n  Executable unittests src\\lib.rs (D:\\github\\cove-lite\\target-eval\\task-target\\debug\\deps\\cove-5afb60d09b4bb9c9.exe)\n"
+        }
+      ],
+      "judge": [
+        {
+          "argv": [
+            "cargo",
+            "test",
+            "--offline",
+            "--test",
+            "hidden_model_next"
+          ],
+          "exit_code": 101,
+          "timed_out": false,
+          "secs": 15.6753797,
+          "log": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-b12977-54k-model-next-s1-short-edit\\runs\\cove-model-next\\54k\\0-1\\05-judge.log",
+          "output_tail": "om_str(s: &str) -> Result<Self, String> {\n    |                             ^^^^^^     -------- help: remove the unnecessary generic argument\n    |                             |\n    |                             expected 1 generic argument\n    |\nnote: type alias defined here, with 1 generic parameter: `T`\n   --> src\\domain.rs:7:10\n    |\n  7 | pub type Result<T> = std::result::Result<T, Error>;\n    |          ^^^^^^ -\n\nerror[E0107]: type alias takes 1 generic argument but 2 generic arguments were supplied\n   --> src\\model\\routing.rs:316:49\n    |\n316 |     pub fn pin_next_task(&self, which: &str) -> Result<String, String> {\n    |                                                 ^^^^^^       -------- help: remove the unnecessary generic argument\n    |                                                 |\n    |                                                 expected 1 generic argument\n    |\nnote: type alias defined here, with 1 generic parameter: `T`\n   --> src\\domain.rs:7:10\n    |\n  7 | pub type Result<T> = std::result::Result<T, Error>;\n    |          ^^^^^^ -\n\nerror[E0609]: no field `pinned_next_model` on type `std::sync::MutexGuard<'_, routing::State>`\n   --> src\\model\\routing.rs:319:15\n    |\n319 |         state.pinned_next_model = Some(next_model);\n    |               ^^^^^^^^^^^^^^^^^ unknown field\n    |\n    = note: available fields are: `main`, `fast`, `configured_prices`, `task`, `routed_fast` ... and 5 others\n\nerror: lifetime may not live long enough\n   --> src\\model\\routing.rs:206:38\n    |\n197 |     fn from_str(s: &str) -> Result<Self, String> {\n    |                    - let's call the lifetime of this reference `'1`\n...\n206 |             Ok(NextTaskModel::Custom(trimmed))\n    |                                      ^^^^^^^ this usage requires that `'1` must outlive `'static`\n\nSome errors have detailed explanations: E0107, E0425, E0609.\nFor more information about an error, try `rustc --explain E0107`.\nerror: could not compile `cove` (lib) due to 6 previous errors\n"
+        }
+      ],
+      "check": [
+        {
+          "argv": [
+            "cargo",
+            "test",
+            "--offline",
+            "--lib",
+            "model::routing"
+          ],
+          "exit_code": 101,
+          "timed_out": false,
+          "secs": 16.0308348,
+          "log": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-b12977-54k-model-next-s1-short-edit\\runs\\cove-model-next\\54k\\0-1\\06-check.log",
+          "output_tail": "r(s: &str) -> Result<Self, String> {\n    |                             ^^^^^^     -------- help: remove the unnecessary generic argument\n    |                             |\n    |                             expected 1 generic argument\n    |\nnote: type alias defined here, with 1 generic parameter: `T`\n   --> src\\domain.rs:7:10\n    |\n  7 | pub type Result<T> = std::result::Result<T, Error>;\n    |          ^^^^^^ -\n\nerror[E0107]: type alias takes 1 generic argument but 2 generic arguments were supplied\n   --> src\\model\\routing.rs:316:49\n    |\n316 |     pub fn pin_next_task(&self, which: &str) -> Result<String, String> {\n    |                                                 ^^^^^^       -------- help: remove the unnecessary generic argument\n    |                                                 |\n    |                                                 expected 1 generic argument\n    |\nnote: type alias defined here, with 1 generic parameter: `T`\n   --> src\\domain.rs:7:10\n    |\n  7 | pub type Result<T> = std::result::Result<T, Error>;\n    |          ^^^^^^ -\n\nerror[E0609]: no field `pinned_next_model` on type `std::sync::MutexGuard<'_, routing::State>`\n   --> src\\model\\routing.rs:319:15\n    |\n319 |         state.pinned_next_model = Some(next_model);\n    |               ^^^^^^^^^^^^^^^^^ unknown field\n    |\n    = note: available fields are: `main`, `fast`, `configured_prices`, `task`, `routed_fast` ... and 5 others\n\nerror: lifetime may not live long enough\n   --> src\\model\\routing.rs:206:38\n    |\n197 |     fn from_str(s: &str) -> Result<Self, String> {\n    |                    - let's call the lifetime of this reference `'1`\n...\n206 |             Ok(NextTaskModel::Custom(trimmed))\n    |                                      ^^^^^^^ this usage requires that `'1` must outlive `'static`\n\nSome errors have detailed explanations: E0107, E0425, E0609.\nFor more information about an error, try `rustc --explain E0107`.\nerror: could not compile `cove` (lib test) due to 6 previous errors\n"
+        }
+      ],
+      "diff_file": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-b12977-54k-model-next-s1-short-edit\\runs\\cove-model-next\\54k\\0-1\\agent.diff",
+      "diff_bytes": 2185,
+      "events_file": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-b12977-54k-model-next-s1-short-edit\\runs\\cove-model-next\\54k\\0-1\\events.jsonl",
+      "run_dir": "D:\\github\\cove-lite\\eval\\results\\20261204-q30b-b12977-54k-model-next-s1-short-edit\\runs\\cove-model-next\\54k\\0-1",
+      "worktree": "C:\\Users\\Lenovo\\.copilot\\session-state\\d1ecbf08-2b6b-492e-97d4-33c6d5d706b1\\files\\eval-b12977-model-next\\cove-model-next-2860-326341400-0\\wt",
+      "cleanup_ok": true,
+      "cleanup_error": null,
+      "metrics": {
+        "events": 118,
+        "events_parse_errors": 0,
+        "model_calls": 31,
+        "model_calls_by_stage": {
+          "execute": 20,
+          "locate": 11
+        },
+        "input_tokens": 212546,
+        "output_tokens": 3671,
+        "max_input_tokens": 10976,
+        "count_error": {
+          "n": 31,
+          "min": 1.0,
+          "median": 1.0,
+          "max": 1.0
+        },
+        "cache_hit_ratio": 0.7715318095847488,
+        "cache_hit_ratio_same_step": 0.7715915673265543,
+        "cache_hit_ratio_cross_stage": 0.04376108811354228,
+        "format_errors": 1,
+        "stops": {
+          "action_limit": 1
+        },
+        "edit_exact": 2,
+        "edit_whitespace": 0,
+        "edit_failed": 3,
+        "stale_read": 0,
+        "actions": 30,
+        "actions_with_notes": 7,
+        "actions_with_verify": 7,
+        "actions_with_finish": 0,
+        "note_calls": 2,
+        "step_done_calls": 0,
+        "agent_outcome": "stopped",
+        "last_stage": "stopped",
+        "last_stop_reason": "action_limit",
+        "schema": "flat",
+        "checks": 2,
+        "checks_passed": 0
+      }
+    }
+  ]
+}

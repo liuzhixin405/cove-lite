@@ -1,0 +1,179 @@
+{
+  "schema_version": 1,
+  "info": {
+    "runner_version": "0.1.0",
+    "agent": "command:[\"D:\\\\github\\\\cove-lite\\\\target-eval\\\\rel\\\\release\\\\cove-lite.exe\",\"run\",\"--workspace\",\"{workdir}\",\"--prompt-file\",\"{prompt_file}\",\"--data-dir\",\"{data_dir}\",\"--seed\",\"{seed}\",\"--window\",\"{window}\",\"--mode\",\"eval\",\"--non-interactive\",\"--schema\",\"flat\",\"--execute-actions\",\"30\"]",
+    "tiers": [
+      {
+        "label": "54k",
+        "window": 55296
+      }
+    ],
+    "seeds": [
+      "1"
+    ],
+    "repeat": 1,
+    "tasks_dir": "D:\\github\\cove-lite\\eval\\tasks",
+    "repos_file": "D:\\github\\cove-lite\\eval\\repos.toml",
+    "tasks": [
+      "cove-live-output"
+    ],
+    "extra_env": [
+      "CARGO_TARGET_DIR"
+    ],
+    "agent_timeout_secs": null,
+    "check_timeout_secs": 600.0,
+    "started_at": "2026-12-05T12:19:02Z",
+    "finished_at": "2026-12-05T12:26:49Z"
+  },
+  "invalid_ratio": 0.0,
+  "void": false,
+  "records": [
+    {
+      "task": "cove-live-output",
+      "category": "feature",
+      "files_touched": 5,
+      "split": "holdout",
+      "tier": "54k",
+      "window": 55296,
+      "seed": "1",
+      "repeat": 0,
+      "agent": "command:[\"D:\\\\github\\\\cove-lite\\\\target-eval\\\\rel\\\\release\\\\cove-lite.exe\",\"run\",\"--workspace\",\"{workdir}\",\"--prompt-file\",\"{prompt_file}\",\"--data-dir\",\"{data_dir}\",\"--seed\",\"{seed}\",\"--window\",\"{window}\",\"--mode\",\"eval\",\"--non-interactive\",\"--schema\",\"flat\",\"--execute-actions\",\"30\"]",
+      "verdict": "fail",
+      "invalid_reason": null,
+      "agent_argv": [
+        "D:\\github\\cove-lite\\target-eval\\rel\\release\\cove-lite.exe",
+        "run",
+        "--workspace",
+        "C:\\Users\\Lenovo\\.copilot\\session-state\\d1ecbf08-2b6b-492e-97d4-33c6d5d706b1\\files\\eval-line-edits\\cove-live-output-32428-549103400-0\\wt",
+        "--prompt-file",
+        "C:\\Users\\Lenovo\\.copilot\\session-state\\d1ecbf08-2b6b-492e-97d4-33c6d5d706b1\\files\\eval-line-edits\\cove-live-output-32428-549103400-0\\prompt.md",
+        "--data-dir",
+        "C:\\Users\\Lenovo\\.copilot\\session-state\\d1ecbf08-2b6b-492e-97d4-33c6d5d706b1\\files\\eval-line-edits\\cove-live-output-32428-549103400-0\\data",
+        "--seed",
+        "1",
+        "--window",
+        "55296",
+        "--mode",
+        "eval",
+        "--non-interactive",
+        "--schema",
+        "flat",
+        "--execute-actions",
+        "30"
+      ],
+      "agent_exit_code": 3,
+      "agent_timed_out": false,
+      "agent_secs": 349.3826359,
+      "total_secs": 466.6899969,
+      "setup": [
+        {
+          "argv": [
+            "cargo",
+            "test",
+            "--offline",
+            "--lib",
+            "--no-run"
+          ],
+          "exit_code": 0,
+          "timed_out": false,
+          "secs": 61.7156531,
+          "log": "D:\\github\\cove-lite\\eval\\results\\20261205-qwen4-final3-live-s1\\runs\\cove-live-output\\54k\\0-1\\02-setup.log",
+          "output_tail": "   Compiling cove v0.3.3 (C:\\Users\\Lenovo\\.copilot\\session-state\\d1ecbf08-2b6b-492e-97d4-33c6d5d706b1\\files\\eval-line-edits\\cove-live-output-32428-549103400-0\\wt)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 01s\n  Executable unittests src\\lib.rs (D:\\github\\cove-lite\\target-eval\\task-target\\debug\\deps\\cove-5afb60d09b4bb9c9.exe)\n"
+        }
+      ],
+      "judge": [
+        {
+          "argv": [
+            "cargo",
+            "test",
+            "--offline",
+            "--test",
+            "hidden_live_output"
+          ],
+          "exit_code": 101,
+          "timed_out": false,
+          "secs": 43.6408713,
+          "log": "D:\\github\\cove-lite\\eval\\results\\20261205-qwen4-final3-live-s1\\runs\\cove-live-output\\54k\\0-1\\05-judge.log",
+          "output_tail": "              ^^^^^^^^^^^ unknown field\n   |\n   = note: available fields are: `file`, `extensions`, `extension_base`, `trust_extensions`, `project_config` ... and 39 others\n\nerror[E0609]: no field `live_output` on type `Settings`\n  --> tests\\hidden_live_output.rs:34:51\n   |\n34 |     assert!(load(data.path(), cwd.path(), config).live_output);\n   |                                                   ^^^^^^^^^^^ unknown field\n   |\n   = note: available fields are: `file`, `extensions`, `extension_base`, `trust_extensions`, `project_config` ... and 39 others\n\nerror[E0609]: no field `live_output` on type `Settings`\n  --> tests\\hidden_live_output.rs:44:60\n   |\n44 |     assert!(!load(data.path(), cwd.path(), config.clone()).live_output);\n   |                                                            ^^^^^^^^^^^ unknown field\n   |\n   = note: available fields are: `file`, `extensions`, `extension_base`, `trust_extensions`, `project_config` ... and 39 others\n\nerror[E0609]: no field `live_output` on type `Settings`\n  --> tests\\hidden_live_output.rs:47:52\n   |\n47 |     assert!(!load(data.path(), cwd.path(), config).live_output);\n   |                                                    ^^^^^^^^^^^ unknown field\n   |\n   = note: available fields are: `file`, `extensions`, `extension_base`, `trust_extensions`, `project_config` ... and 39 others\n\nerror[E0609]: no field `live_output` on type `Settings`\n  --> tests\\hidden_live_output.rs:55:52\n   |\n55 |     assert!(!load(data.path(), cwd.path(), base()).live_output);\n   |                                                    ^^^^^^^^^^^ unknown field\n   |\n   = note: available fields are: `file`, `extensions`, `extension_base`, `trust_extensions`, `project_config` ... and 39 others\n\nSome errors have detailed explanations: E0425, E0609.\nFor more information about an error, try `rustc --explain E0425`.\nerror: could not compile `cove` (test \"hidden_live_output\") due to 8 previous errors\nwarning: build failed, waiting for other jobs to finish...\n"
+        }
+      ],
+      "check": [
+        {
+          "argv": [
+            "cargo",
+            "build",
+            "--offline"
+          ],
+          "exit_code": 0,
+          "timed_out": false,
+          "secs": 1.8409678999999999,
+          "log": "D:\\github\\cove-lite\\eval\\results\\20261205-qwen4-final3-live-s1\\runs\\cove-live-output\\54k\\0-1\\06-check.log",
+          "output_tail": "    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.51s\n"
+        },
+        {
+          "argv": [
+            "cargo",
+            "test",
+            "--offline",
+            "--lib",
+            "config::"
+          ],
+          "exit_code": 101,
+          "timed_out": false,
+          "secs": 7.0309832,
+          "log": "D:\\github\\cove-lite\\eval\\results\\20261205-qwen4-final3-live-s1\\runs\\cove-live-output\\54k\\0-1\\07-check.log",
+          "output_tail": "   Compiling cove v0.3.3 (C:\\Users\\Lenovo\\.copilot\\session-state\\d1ecbf08-2b6b-492e-97d4-33c6d5d706b1\\files\\eval-line-edits\\cove-live-output-32428-549103400-0\\wt)\nerror[E0599]: no associated function or constant named `default` found for struct `config::Settings` in the current scope\n    --> src\\config\\mod.rs:1231:27\n     |\n 691 | pub struct Settings {\n     | ------------------- associated function or constant `default` not found for this struct\n...\n1231 |         let s = Settings::default();\n     |                           ^^^^^^^ associated function or constant not found in `config::Settings`\n     |\nnote: if you're trying to build a new `config::Settings` consider using one of the following associated functions:\n      config::Settings::load\n      config::Settings::load_with\n    --> src\\config\\mod.rs:755:5\n     |\n 755 |     pub fn load(cli: Cli) -> anyhow::Result<Self> {\n     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n...\n 773 |     pub fn load_with(cli: Cli, raw: Option<Value>) -> anyhow::Result<Self> {\n     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n     = help: items from traits can only be used if the trait is implemented and in scope\n     = note: the following trait defines an item `default`, perhaps you need to implement it:\n             candidate #1: `std::default::Default`\n\nFor more information about this error, try `rustc --explain E0599`.\nerror: could not compile `cove` (lib test) due to 1 previous error\n"
+        }
+      ],
+      "diff_file": "D:\\github\\cove-lite\\eval\\results\\20261205-qwen4-final3-live-s1\\runs\\cove-live-output\\54k\\0-1\\agent.diff",
+      "diff_bytes": 424,
+      "events_file": "D:\\github\\cove-lite\\eval\\results\\20261205-qwen4-final3-live-s1\\runs\\cove-live-output\\54k\\0-1\\events.jsonl",
+      "run_dir": "D:\\github\\cove-lite\\eval\\results\\20261205-qwen4-final3-live-s1\\runs\\cove-live-output\\54k\\0-1",
+      "worktree": "C:\\Users\\Lenovo\\.copilot\\session-state\\d1ecbf08-2b6b-492e-97d4-33c6d5d706b1\\files\\eval-line-edits\\cove-live-output-32428-549103400-0\\wt",
+      "cleanup_ok": true,
+      "cleanup_error": null,
+      "metrics": {
+        "events": 100,
+        "events_parse_errors": 0,
+        "model_calls": 24,
+        "model_calls_by_stage": {
+          "execute": 10,
+          "locate": 14
+        },
+        "input_tokens": 194314,
+        "output_tokens": 1924,
+        "max_input_tokens": 9977,
+        "count_error": {
+          "n": 24,
+          "min": 1.0,
+          "median": 1.0,
+          "max": 1.0
+        },
+        "cache_hit_ratio": 0.8470105087641652,
+        "cache_hit_ratio_same_step": 0.8733083346601297,
+        "cache_hit_ratio_cross_stage": 0.0,
+        "format_errors": 1,
+        "stops": {
+          "loop": 1
+        },
+        "edit_exact": 0,
+        "edit_whitespace": 0,
+        "edit_failed": 0,
+        "stale_read": 0,
+        "actions": 23,
+        "actions_with_notes": 9,
+        "actions_with_verify": 0,
+        "actions_with_finish": 0,
+        "note_calls": 5,
+        "step_done_calls": 0,
+        "agent_outcome": "stopped",
+        "last_stage": "stopped",
+        "last_stop_reason": "loop",
+        "schema": "flat",
+        "checks": 2,
+        "checks_passed": 0
+      }
+    }
+  ]
+}

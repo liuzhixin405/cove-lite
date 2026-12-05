@@ -1,0 +1,165 @@
+{
+  "schema_version": 1,
+  "info": {
+    "runner_version": "0.1.0",
+    "agent": "command:[\"D:\\\\github\\\\cove-lite\\\\target-eval\\\\rel\\\\release\\\\cove-lite.exe\",\"run\",\"--workspace\",\"{workdir}\",\"--prompt-file\",\"{prompt_file}\",\"--data-dir\",\"{data_dir}\",\"--seed\",\"{seed}\",\"--window\",\"{window}\",\"--mode\",\"eval\",\"--non-interactive\",\"--schema\",\"flat\"]",
+    "tiers": [
+      {
+        "label": "54k",
+        "window": 55296
+      }
+    ],
+    "seeds": [
+      "1"
+    ],
+    "repeat": 1,
+    "tasks_dir": "D:\\github\\cove-lite\\eval\\tasks",
+    "repos_file": "D:\\github\\cove-lite\\eval\\repos.toml",
+    "tasks": [
+      "cove-model-next"
+    ],
+    "extra_env": [
+      "CARGO_TARGET_DIR"
+    ],
+    "agent_timeout_secs": 1200.0,
+    "check_timeout_secs": 600.0,
+    "started_at": "2026-12-04T18:30:13Z",
+    "finished_at": "2026-12-04T18:42:45Z"
+  },
+  "invalid_ratio": 0.0,
+  "void": false,
+  "records": [
+    {
+      "task": "cove-model-next",
+      "category": "feature",
+      "files_touched": 2,
+      "split": "dev",
+      "tier": "54k",
+      "window": 55296,
+      "seed": "1",
+      "repeat": 0,
+      "agent": "command:[\"D:\\\\github\\\\cove-lite\\\\target-eval\\\\rel\\\\release\\\\cove-lite.exe\",\"run\",\"--workspace\",\"{workdir}\",\"--prompt-file\",\"{prompt_file}\",\"--data-dir\",\"{data_dir}\",\"--seed\",\"{seed}\",\"--window\",\"{window}\",\"--mode\",\"eval\",\"--non-interactive\",\"--schema\",\"flat\"]",
+      "verdict": "fail",
+      "invalid_reason": null,
+      "agent_argv": [
+        "D:\\github\\cove-lite\\target-eval\\rel\\release\\cove-lite.exe",
+        "run",
+        "--workspace",
+        "C:\\Users\\Lenovo\\.copilot\\session-state\\d1ecbf08-2b6b-492e-97d4-33c6d5d706b1\\files\\eval-line-edits\\cove-model-next-14608-329986500-0\\wt",
+        "--prompt-file",
+        "C:\\Users\\Lenovo\\.copilot\\session-state\\d1ecbf08-2b6b-492e-97d4-33c6d5d706b1\\files\\eval-line-edits\\cove-model-next-14608-329986500-0\\prompt.md",
+        "--data-dir",
+        "C:\\Users\\Lenovo\\.copilot\\session-state\\d1ecbf08-2b6b-492e-97d4-33c6d5d706b1\\files\\eval-line-edits\\cove-model-next-14608-329986500-0\\data",
+        "--seed",
+        "1",
+        "--window",
+        "55296",
+        "--mode",
+        "eval",
+        "--non-interactive",
+        "--schema",
+        "flat"
+      ],
+      "agent_exit_code": 3,
+      "agent_timed_out": false,
+      "agent_secs": 697.9517413,
+      "total_secs": 752.3494537,
+      "setup": [
+        {
+          "argv": [
+            "cargo",
+            "test",
+            "--offline",
+            "--lib",
+            "--no-run"
+          ],
+          "exit_code": 0,
+          "timed_out": false,
+          "secs": 36.891635,
+          "log": "D:\\github\\cove-lite\\eval\\results\\20261205-q30b-b12977-54k-model-next-s1-line-edits6\\runs\\cove-model-next\\54k\\0-1\\02-setup.log",
+          "output_tail": "   Compiling cove v0.3.3 (C:\\Users\\Lenovo\\.copilot\\session-state\\d1ecbf08-2b6b-492e-97d4-33c6d5d706b1\\files\\eval-line-edits\\cove-model-next-14608-329986500-0\\wt)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 36.76s\n  Executable unittests src\\lib.rs (D:\\github\\cove-lite\\target-eval\\task-target\\debug\\deps\\cove-5afb60d09b4bb9c9.exe)\n"
+        }
+      ],
+      "judge": [
+        {
+          "argv": [
+            "cargo",
+            "test",
+            "--offline",
+            "--test",
+            "hidden_model_next"
+          ],
+          "exit_code": 101,
+          "timed_out": false,
+          "secs": 13.1041008,
+          "log": "D:\\github\\cove-lite\\eval\\results\\20261205-q30b-b12977-54k-model-next-s1-line-edits6\\runs\\cove-model-next\\54k\\0-1\\05-judge.log",
+          "output_tail": "   Compiling cove v0.3.3 (C:\\Users\\Lenovo\\.copilot\\session-state\\d1ecbf08-2b6b-492e-97d4-33c6d5d706b1\\files\\eval-line-edits\\cove-model-next-14608-329986500-0\\wt)\nerror[E0502]: cannot borrow `state` as mutable because it is also borrowed as immutable\n   --> src\\model\\routing.rs:313:21\n    |\n311 |             match state.fast_distinct() {\n    |                   ----- immutable borrow occurs here\n312 |                 Some(fast) => {\n313 |                     state.next_task_model = Some(fast.to_owned());\n    |                     ^^^^^ mutable borrow occurs here\n314 |                     Ok(fast.to_owned())\n    |                        ---- immutable borrow later used here\n\nerror[E0596]: cannot borrow `state` as mutable, as it is not declared as mutable\n   --> src\\model\\routing.rs:367:21\n    |\n367 |                     state.next_task_model = None;\n    |                     ^^^^^ cannot borrow as mutable\n    |\nhelp: consider changing this to be mutable\n    |\n360 |         let mut state = self.state();\n    |             +++\n\nSome errors have detailed explanations: E0502, E0596.\nFor more information about an error, try `rustc --explain E0502`.\nerror: could not compile `cove` (lib) due to 2 previous errors\n"
+        }
+      ],
+      "check": [
+        {
+          "argv": [
+            "cargo",
+            "test",
+            "--offline",
+            "--lib",
+            "model::routing"
+          ],
+          "exit_code": 101,
+          "timed_out": false,
+          "secs": 3.2295349,
+          "log": "D:\\github\\cove-lite\\eval\\results\\20261205-q30b-b12977-54k-model-next-s1-line-edits6\\runs\\cove-model-next\\54k\\0-1\\06-check.log",
+          "output_tail": "   Compiling cove v0.3.3 (C:\\Users\\Lenovo\\.copilot\\session-state\\d1ecbf08-2b6b-492e-97d4-33c6d5d706b1\\files\\eval-line-edits\\cove-model-next-14608-329986500-0\\wt)\nerror[E0502]: cannot borrow `state` as mutable because it is also borrowed as immutable\n   --> src\\model\\routing.rs:313:21\n    |\n311 |             match state.fast_distinct() {\n    |                   ----- immutable borrow occurs here\n312 |                 Some(fast) => {\n313 |                     state.next_task_model = Some(fast.to_owned());\n    |                     ^^^^^ mutable borrow occurs here\n314 |                     Ok(fast.to_owned())\n    |                        ---- immutable borrow later used here\n\nerror[E0596]: cannot borrow `state` as mutable, as it is not declared as mutable\n   --> src\\model\\routing.rs:367:21\n    |\n367 |                     state.next_task_model = None;\n    |                     ^^^^^ cannot borrow as mutable\n    |\nhelp: consider changing this to be mutable\n    |\n360 |         let mut state = self.state();\n    |             +++\n\nSome errors have detailed explanations: E0502, E0596.\nFor more information about an error, try `rustc --explain E0502`.\nerror: could not compile `cove` (lib test) due to 2 previous errors\n"
+        }
+      ],
+      "diff_file": "D:\\github\\cove-lite\\eval\\results\\20261205-q30b-b12977-54k-model-next-s1-line-edits6\\runs\\cove-model-next\\54k\\0-1\\agent.diff",
+      "diff_bytes": 3463,
+      "events_file": "D:\\github\\cove-lite\\eval\\results\\20261205-q30b-b12977-54k-model-next-s1-line-edits6\\runs\\cove-model-next\\54k\\0-1\\events.jsonl",
+      "run_dir": "D:\\github\\cove-lite\\eval\\results\\20261205-q30b-b12977-54k-model-next-s1-line-edits6\\runs\\cove-model-next\\54k\\0-1",
+      "worktree": "C:\\Users\\Lenovo\\.copilot\\session-state\\d1ecbf08-2b6b-492e-97d4-33c6d5d706b1\\files\\eval-line-edits\\cove-model-next-14608-329986500-0\\wt",
+      "cleanup_ok": true,
+      "cleanup_error": null,
+      "metrics": {
+        "events": 151,
+        "events_parse_errors": 0,
+        "model_calls": 36,
+        "model_calls_by_stage": {
+          "execute": 20,
+          "locate": 16
+        },
+        "input_tokens": 329809,
+        "output_tokens": 3934,
+        "max_input_tokens": 14188,
+        "count_error": {
+          "n": 36,
+          "min": 1.0,
+          "median": 1.0,
+          "max": 1.0
+        },
+        "cache_hit_ratio": 0.8576236549032925,
+        "cache_hit_ratio_same_step": 0.8533579617197364,
+        "cache_hit_ratio_cross_stage": 0.9955926699141731,
+        "format_errors": 2,
+        "stops": {
+          "k_fix": 1
+        },
+        "edit_exact": 0,
+        "edit_whitespace": 0,
+        "edit_failed": 0,
+        "stale_read": 0,
+        "actions": 34,
+        "actions_with_notes": 1,
+        "actions_with_verify": 0,
+        "actions_with_finish": 0,
+        "note_calls": 3,
+        "step_done_calls": 3,
+        "agent_outcome": "stopped",
+        "last_stage": "stopped",
+        "last_stop_reason": "k_fix",
+        "schema": "flat",
+        "checks": 5,
+        "checks_passed": 0
+      }
+    }
+  ]
+}

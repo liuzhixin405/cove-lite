@@ -1,0 +1,165 @@
+{
+  "schema_version": 1,
+  "info": {
+    "runner_version": "0.1.0",
+    "agent": "command:[\"D:\\\\github\\\\cove-lite\\\\target-eval\\\\rel\\\\release\\\\cove-lite.exe\",\"run\",\"--workspace\",\"{workdir}\",\"--prompt-file\",\"{prompt_file}\",\"--data-dir\",\"{data_dir}\",\"--seed\",\"{seed}\",\"--window\",\"{window}\",\"--mode\",\"eval\",\"--non-interactive\",\"--schema\",\"flat\"]",
+    "tiers": [
+      {
+        "label": "54k",
+        "window": 55296
+      }
+    ],
+    "seeds": [
+      "1"
+    ],
+    "repeat": 1,
+    "tasks_dir": "D:\\github\\cove-lite\\eval\\tasks",
+    "repos_file": "D:\\github\\cove-lite\\eval\\repos.toml",
+    "tasks": [
+      "cove-model-next"
+    ],
+    "extra_env": [
+      "CARGO_TARGET_DIR"
+    ],
+    "agent_timeout_secs": 1200.0,
+    "check_timeout_secs": 600.0,
+    "started_at": "2026-12-04T17:41:45Z",
+    "finished_at": "2026-12-04T17:55:56Z"
+  },
+  "invalid_ratio": 0.0,
+  "void": false,
+  "records": [
+    {
+      "task": "cove-model-next",
+      "category": "feature",
+      "files_touched": 2,
+      "split": "dev",
+      "tier": "54k",
+      "window": 55296,
+      "seed": "1",
+      "repeat": 0,
+      "agent": "command:[\"D:\\\\github\\\\cove-lite\\\\target-eval\\\\rel\\\\release\\\\cove-lite.exe\",\"run\",\"--workspace\",\"{workdir}\",\"--prompt-file\",\"{prompt_file}\",\"--data-dir\",\"{data_dir}\",\"--seed\",\"{seed}\",\"--window\",\"{window}\",\"--mode\",\"eval\",\"--non-interactive\",\"--schema\",\"flat\"]",
+      "verdict": "fail",
+      "invalid_reason": null,
+      "agent_argv": [
+        "D:\\github\\cove-lite\\target-eval\\rel\\release\\cove-lite.exe",
+        "run",
+        "--workspace",
+        "C:\\Users\\Lenovo\\.copilot\\session-state\\d1ecbf08-2b6b-492e-97d4-33c6d5d706b1\\files\\eval-line-edits\\cove-model-next-4720-921653600-0\\wt",
+        "--prompt-file",
+        "C:\\Users\\Lenovo\\.copilot\\session-state\\d1ecbf08-2b6b-492e-97d4-33c6d5d706b1\\files\\eval-line-edits\\cove-model-next-4720-921653600-0\\prompt.md",
+        "--data-dir",
+        "C:\\Users\\Lenovo\\.copilot\\session-state\\d1ecbf08-2b6b-492e-97d4-33c6d5d706b1\\files\\eval-line-edits\\cove-model-next-4720-921653600-0\\data",
+        "--seed",
+        "1",
+        "--window",
+        "55296",
+        "--mode",
+        "eval",
+        "--non-interactive",
+        "--schema",
+        "flat"
+      ],
+      "agent_exit_code": 3,
+      "agent_timed_out": false,
+      "agent_secs": 773.7635815,
+      "total_secs": 850.4709885,
+      "setup": [
+        {
+          "argv": [
+            "cargo",
+            "test",
+            "--offline",
+            "--lib",
+            "--no-run"
+          ],
+          "exit_code": 0,
+          "timed_out": false,
+          "secs": 36.2355984,
+          "log": "D:\\github\\cove-lite\\eval\\results\\20261205-q30b-b12977-54k-model-next-s1-line-edits3\\runs\\cove-model-next\\54k\\0-1\\02-setup.log",
+          "output_tail": "   Compiling cove v0.3.3 (C:\\Users\\Lenovo\\.copilot\\session-state\\d1ecbf08-2b6b-492e-97d4-33c6d5d706b1\\files\\eval-line-edits\\cove-model-next-4720-921653600-0\\wt)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 36.15s\n  Executable unittests src\\lib.rs (D:\\github\\cove-lite\\target-eval\\task-target\\debug\\deps\\cove-5afb60d09b4bb9c9.exe)\n"
+        }
+      ],
+      "judge": [
+        {
+          "argv": [
+            "cargo",
+            "test",
+            "--offline",
+            "--test",
+            "hidden_model_next"
+          ],
+          "exit_code": 101,
+          "timed_out": false,
+          "secs": 38.3015578,
+          "log": "D:\\github\\cove-lite\\eval\\results\\20261205-q30b-b12977-54k-model-next-s1-line-edits3\\runs\\cove-model-next\\54k\\0-1\\05-judge.log",
+          "output_tail": "   Compiling cove v0.3.3 (C:\\Users\\Lenovo\\.copilot\\session-state\\d1ecbf08-2b6b-492e-97d4-33c6d5d706b1\\files\\eval-line-edits\\cove-model-next-4720-921653600-0\\wt)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 35.14s\n     Running tests\\hidden_model_next.rs (D:\\github\\cove-lite\\target-eval\\task-target\\debug\\deps\\hidden_model_next-175e08d545d98195.exe)\n\nrunning 4 tests\ntest pinning_fast_without_a_fast_model_is_an_error ... FAILED\ntest pinning_fast_overrides_routing_for_one_task_only ... FAILED\ntest pinning_main_and_named_models ... FAILED\ntest auto_clears_a_pin ... ok\n\nfailures:\n\n---- pinning_fast_without_a_fast_model_is_an_error stdout ----\n\nthread 'pinning_fast_without_a_fast_model_is_an_error' (11148) panicked at tests\\hidden_model_next.rs:75:5:\nassertion `left == right` failed\n  left: \"premium\"\n right: \"other-model\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- pinning_fast_overrides_routing_for_one_task_only stdout ----\n\nthread 'pinning_fast_overrides_routing_for_one_task_only' (1196) panicked at tests\\hidden_model_next.rs:29:5:\nassertion `left == right` failed\n  left: \"premium\"\n right: \"fast\"\n\n---- pinning_main_and_named_models stdout ----\n\nthread 'pinning_main_and_named_models' (34400) panicked at tests\\hidden_model_next.rs:41:5:\nassertion `left == right` failed\n  left: \"fast\"\n right: \"premium\"\n\n\nfailures:\n    pinning_fast_overrides_routing_for_one_task_only\n    pinning_fast_without_a_fast_model_is_an_error\n    pinning_main_and_named_models\n\ntest result: FAILED. 1 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\n\nerror: test failed, to rerun pass `--test hidden_model_next`\n"
+        }
+      ],
+      "check": [
+        {
+          "argv": [
+            "cargo",
+            "test",
+            "--offline",
+            "--lib",
+            "model::routing"
+          ],
+          "exit_code": 101,
+          "timed_out": false,
+          "secs": 0.759445,
+          "log": "D:\\github\\cove-lite\\eval\\results\\20261205-q30b-b12977-54k-model-next-s1-line-edits3\\runs\\cove-model-next\\54k\\0-1\\06-check.log",
+          "output_tail": "    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.42s\n     Running unittests src\\lib.rs (D:\\github\\cove-lite\\target-eval\\task-target\\debug\\deps\\cove-5afb60d09b4bb9c9.exe)\n\nrunning 4 tests\ntest model::routing::tests::unknown_fast_model_is_billed_like_the_main_model ... ok\ntest model::routing::tests::pin_next_task ... FAILED\ntest model::routing::tests::routing_escalation_and_follow_ups ... ok\ntest model::routing::tests::classifier_weighs_keywords_length_files_failures_and_budget ... ok\n\nfailures:\n\n---- model::routing::tests::pin_next_task stdout ----\n\nthread 'model::routing::tests::pin_next_task' (29184) panicked at src\\model\\routing.rs:640:5:\nassertion `left == right` failed\n  left: Some(\"gpt-3-5\")\n right: Some(\"gpt-4-5\")\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    model::routing::tests::pin_next_task\n\ntest result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 264 filtered out; finished in 0.01s\n\nerror: test failed, to rerun pass `--lib`\n"
+        }
+      ],
+      "diff_file": "D:\\github\\cove-lite\\eval\\results\\20261205-q30b-b12977-54k-model-next-s1-line-edits3\\runs\\cove-model-next\\54k\\0-1\\agent.diff",
+      "diff_bytes": 2568,
+      "events_file": "D:\\github\\cove-lite\\eval\\results\\20261205-q30b-b12977-54k-model-next-s1-line-edits3\\runs\\cove-model-next\\54k\\0-1\\events.jsonl",
+      "run_dir": "D:\\github\\cove-lite\\eval\\results\\20261205-q30b-b12977-54k-model-next-s1-line-edits3\\runs\\cove-model-next\\54k\\0-1",
+      "worktree": "C:\\Users\\Lenovo\\.copilot\\session-state\\d1ecbf08-2b6b-492e-97d4-33c6d5d706b1\\files\\eval-line-edits\\cove-model-next-4720-921653600-0\\wt",
+      "cleanup_ok": true,
+      "cleanup_error": null,
+      "metrics": {
+        "events": 135,
+        "events_parse_errors": 0,
+        "model_calls": 36,
+        "model_calls_by_stage": {
+          "execute": 20,
+          "locate": 16
+        },
+        "input_tokens": 318482,
+        "output_tokens": 5881,
+        "max_input_tokens": 13440,
+        "count_error": {
+          "n": 36,
+          "min": 1.0,
+          "median": 1.0,
+          "max": 1.0
+        },
+        "cache_hit_ratio": 0.8689973059701961,
+        "cache_hit_ratio_same_step": 0.8649381620003305,
+        "cache_hit_ratio_cross_stage": 0.9955926699141731,
+        "format_errors": 2,
+        "stops": {
+          "action_limit": 1
+        },
+        "edit_exact": 0,
+        "edit_whitespace": 0,
+        "edit_failed": 0,
+        "stale_read": 0,
+        "actions": 34,
+        "actions_with_notes": 1,
+        "actions_with_verify": 0,
+        "actions_with_finish": 0,
+        "note_calls": 3,
+        "step_done_calls": 1,
+        "agent_outcome": "stopped",
+        "last_stage": "stopped",
+        "last_stop_reason": "action_limit",
+        "schema": "flat",
+        "checks": 3,
+        "checks_passed": 0
+      }
+    }
+  ]
+}

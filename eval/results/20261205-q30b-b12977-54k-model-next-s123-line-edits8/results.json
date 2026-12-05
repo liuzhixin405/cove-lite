@@ -1,0 +1,431 @@
+{
+  "schema_version": 1,
+  "info": {
+    "runner_version": "0.1.0",
+    "agent": "command:[\"D:\\\\github\\\\cove-lite\\\\target-eval\\\\rel\\\\release\\\\cove-lite.exe\",\"run\",\"--workspace\",\"{workdir}\",\"--prompt-file\",\"{prompt_file}\",\"--data-dir\",\"{data_dir}\",\"--seed\",\"{seed}\",\"--window\",\"{window}\",\"--mode\",\"eval\",\"--non-interactive\",\"--schema\",\"flat\"]",
+    "tiers": [
+      {
+        "label": "54k",
+        "window": 55296
+      }
+    ],
+    "seeds": [
+      "1",
+      "2",
+      "3"
+    ],
+    "repeat": 3,
+    "tasks_dir": "D:\\github\\cove-lite\\eval\\tasks",
+    "repos_file": "D:\\github\\cove-lite\\eval\\repos.toml",
+    "tasks": [
+      "cove-model-next"
+    ],
+    "extra_env": [
+      "CARGO_TARGET_DIR"
+    ],
+    "agent_timeout_secs": 1200.0,
+    "check_timeout_secs": 600.0,
+    "started_at": "2026-12-04T19:35:32Z",
+    "finished_at": "2026-12-04T20:12:18Z"
+  },
+  "invalid_ratio": 0.0,
+  "void": false,
+  "records": [
+    {
+      "task": "cove-model-next",
+      "category": "feature",
+      "files_touched": 2,
+      "split": "dev",
+      "tier": "54k",
+      "window": 55296,
+      "seed": "1",
+      "repeat": 0,
+      "agent": "command:[\"D:\\\\github\\\\cove-lite\\\\target-eval\\\\rel\\\\release\\\\cove-lite.exe\",\"run\",\"--workspace\",\"{workdir}\",\"--prompt-file\",\"{prompt_file}\",\"--data-dir\",\"{data_dir}\",\"--seed\",\"{seed}\",\"--window\",\"{window}\",\"--mode\",\"eval\",\"--non-interactive\",\"--schema\",\"flat\"]",
+      "verdict": "fail",
+      "invalid_reason": null,
+      "agent_argv": [
+        "D:\\github\\cove-lite\\target-eval\\rel\\release\\cove-lite.exe",
+        "run",
+        "--workspace",
+        "C:\\Users\\Lenovo\\.copilot\\session-state\\d1ecbf08-2b6b-492e-97d4-33c6d5d706b1\\files\\eval-line-edits\\cove-model-next-21940-495164700-0\\wt",
+        "--prompt-file",
+        "C:\\Users\\Lenovo\\.copilot\\session-state\\d1ecbf08-2b6b-492e-97d4-33c6d5d706b1\\files\\eval-line-edits\\cove-model-next-21940-495164700-0\\prompt.md",
+        "--data-dir",
+        "C:\\Users\\Lenovo\\.copilot\\session-state\\d1ecbf08-2b6b-492e-97d4-33c6d5d706b1\\files\\eval-line-edits\\cove-model-next-21940-495164700-0\\data",
+        "--seed",
+        "1",
+        "--window",
+        "55296",
+        "--mode",
+        "eval",
+        "--non-interactive",
+        "--schema",
+        "flat"
+      ],
+      "agent_exit_code": 3,
+      "agent_timed_out": false,
+      "agent_secs": 841.565702,
+      "total_secs": 902.5298352,
+      "setup": [
+        {
+          "argv": [
+            "cargo",
+            "test",
+            "--offline",
+            "--lib",
+            "--no-run"
+          ],
+          "exit_code": 0,
+          "timed_out": false,
+          "secs": 43.4279531,
+          "log": "D:\\github\\cove-lite\\eval\\results\\20261205-q30b-b12977-54k-model-next-s123-line-edits8\\runs\\cove-model-next\\54k\\0-1\\02-setup.log",
+          "output_tail": "   Compiling cove v0.3.3 (C:\\Users\\Lenovo\\.copilot\\session-state\\d1ecbf08-2b6b-492e-97d4-33c6d5d706b1\\files\\eval-line-edits\\cove-model-next-21940-495164700-0\\wt)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 43.15s\n  Executable unittests src\\lib.rs (D:\\github\\cove-lite\\target-eval\\task-target\\debug\\deps\\cove-5afb60d09b4bb9c9.exe)\n"
+        }
+      ],
+      "judge": [
+        {
+          "argv": [
+            "cargo",
+            "test",
+            "--offline",
+            "--test",
+            "hidden_model_next"
+          ],
+          "exit_code": 101,
+          "timed_out": false,
+          "secs": 12.9506593,
+          "log": "D:\\github\\cove-lite\\eval\\results\\20261205-q30b-b12977-54k-model-next-s123-line-edits8\\runs\\cove-model-next\\54k\\0-1\\05-judge.log",
+          "output_tail": "   Compiling cove v0.3.3 (C:\\Users\\Lenovo\\.copilot\\session-state\\d1ecbf08-2b6b-492e-97d4-33c6d5d706b1\\files\\eval-line-edits\\cove-model-next-21940-495164700-0\\wt)\nerror[E0599]: no method named `clear_next_task_model` found for struct `std::sync::MutexGuard<'_, routing::State>` in the current scope\n   --> src\\model\\routing.rs:304:19\n    |\n304 |             state.clear_next_task_model();\n    |                   ^^^^^^^^^^^^^^^^^^^^^ method not found in `std::sync::MutexGuard<'_, routing::State>`\n\nerror[E0599]: no method named `set_next_task_model` found for struct `std::sync::MutexGuard<'_, routing::State>` in the current scope\n   --> src\\model\\routing.rs:307:19\n    |\n307 |             state.set_next_task_model(state.main.clone());\n    |                   ^^^^^^^^^^^^^^^^^^^ method not found in `std::sync::MutexGuard<'_, routing::State>`\n\nerror[E0599]: no method named `set_next_task_model` found for struct `std::sync::MutexGuard<'_, routing::State>` in the current scope\n   --> src\\model\\routing.rs:312:27\n    |\n312 |                     state.set_next_task_model(fast.clone());\n    |                           ^^^^^^^^^^^^^^^^^^^ method not found in `std::sync::MutexGuard<'_, routing::State>`\n\nerror[E0599]: no method named `set_next_task_model` found for struct `std::sync::MutexGuard<'_, routing::State>` in the current scope\n   --> src\\model\\routing.rs:318:19\n    |\n318 |             state.set_next_task_model(which.to_string());\n    |                   ^^^^^^^^^^^^^^^^^^^ method not found in `std::sync::MutexGuard<'_, routing::State>`\n\nFor more information about this error, try `rustc --explain E0599`.\nerror: could not compile `cove` (lib) due to 4 previous errors\n"
+        }
+      ],
+      "check": [
+        {
+          "argv": [
+            "cargo",
+            "test",
+            "--offline",
+            "--lib",
+            "model::routing"
+          ],
+          "exit_code": 101,
+          "timed_out": false,
+          "secs": 3.2795974,
+          "log": "D:\\github\\cove-lite\\eval\\results\\20261205-q30b-b12977-54k-model-next-s123-line-edits8\\runs\\cove-model-next\\54k\\0-1\\06-check.log",
+          "output_tail": "   Compiling cove v0.3.3 (C:\\Users\\Lenovo\\.copilot\\session-state\\d1ecbf08-2b6b-492e-97d4-33c6d5d706b1\\files\\eval-line-edits\\cove-model-next-21940-495164700-0\\wt)\nerror[E0599]: no method named `clear_next_task_model` found for struct `std::sync::MutexGuard<'_, routing::State>` in the current scope\n   --> src\\model\\routing.rs:304:19\n    |\n304 |             state.clear_next_task_model();\n    |                   ^^^^^^^^^^^^^^^^^^^^^ method not found in `std::sync::MutexGuard<'_, routing::State>`\n\nerror[E0599]: no method named `set_next_task_model` found for struct `std::sync::MutexGuard<'_, routing::State>` in the current scope\n   --> src\\model\\routing.rs:307:19\n    |\n307 |             state.set_next_task_model(state.main.clone());\n    |                   ^^^^^^^^^^^^^^^^^^^ method not found in `std::sync::MutexGuard<'_, routing::State>`\n\nerror[E0599]: no method named `set_next_task_model` found for struct `std::sync::MutexGuard<'_, routing::State>` in the current scope\n   --> src\\model\\routing.rs:312:27\n    |\n312 |                     state.set_next_task_model(fast.clone());\n    |                           ^^^^^^^^^^^^^^^^^^^ method not found in `std::sync::MutexGuard<'_, routing::State>`\n\nerror[E0599]: no method named `set_next_task_model` found for struct `std::sync::MutexGuard<'_, routing::State>` in the current scope\n   --> src\\model\\routing.rs:318:19\n    |\n318 |             state.set_next_task_model(which.to_string());\n    |                   ^^^^^^^^^^^^^^^^^^^ method not found in `std::sync::MutexGuard<'_, routing::State>`\n\nFor more information about this error, try `rustc --explain E0599`.\nerror: could not compile `cove` (lib test) due to 4 previous errors\n"
+        }
+      ],
+      "diff_file": "D:\\github\\cove-lite\\eval\\results\\20261205-q30b-b12977-54k-model-next-s123-line-edits8\\runs\\cove-model-next\\54k\\0-1\\agent.diff",
+      "diff_bytes": 2707,
+      "events_file": "D:\\github\\cove-lite\\eval\\results\\20261205-q30b-b12977-54k-model-next-s123-line-edits8\\runs\\cove-model-next\\54k\\0-1\\events.jsonl",
+      "run_dir": "D:\\github\\cove-lite\\eval\\results\\20261205-q30b-b12977-54k-model-next-s123-line-edits8\\runs\\cove-model-next\\54k\\0-1",
+      "worktree": "C:\\Users\\Lenovo\\.copilot\\session-state\\d1ecbf08-2b6b-492e-97d4-33c6d5d706b1\\files\\eval-line-edits\\cove-model-next-21940-495164700-0\\wt",
+      "cleanup_ok": true,
+      "cleanup_error": null,
+      "metrics": {
+        "events": 129,
+        "events_parse_errors": 0,
+        "model_calls": 34,
+        "model_calls_by_stage": {
+          "execute": 20,
+          "locate": 14
+        },
+        "input_tokens": 324601,
+        "output_tokens": 5476,
+        "max_input_tokens": 14925,
+        "count_error": {
+          "n": 34,
+          "min": 1.0,
+          "median": 1.0,
+          "max": 1.0
+        },
+        "cache_hit_ratio": 0.8447355368590977,
+        "cache_hit_ratio_same_step": 0.8399591961255386,
+        "cache_hit_ratio_cross_stage": 0.9956650695870408,
+        "format_errors": 2,
+        "stops": {
+          "action_limit": 1
+        },
+        "edit_exact": 0,
+        "edit_whitespace": 0,
+        "edit_failed": 0,
+        "stale_read": 0,
+        "actions": 32,
+        "actions_with_notes": 1,
+        "actions_with_verify": 0,
+        "actions_with_finish": 0,
+        "note_calls": 3,
+        "step_done_calls": 1,
+        "agent_outcome": "stopped",
+        "last_stage": "stopped",
+        "last_stop_reason": "action_limit",
+        "schema": "flat",
+        "checks": 3,
+        "checks_passed": 0
+      }
+    },
+    {
+      "task": "cove-model-next",
+      "category": "feature",
+      "files_touched": 2,
+      "split": "dev",
+      "tier": "54k",
+      "window": 55296,
+      "seed": "2",
+      "repeat": 1,
+      "agent": "command:[\"D:\\\\github\\\\cove-lite\\\\target-eval\\\\rel\\\\release\\\\cove-lite.exe\",\"run\",\"--workspace\",\"{workdir}\",\"--prompt-file\",\"{prompt_file}\",\"--data-dir\",\"{data_dir}\",\"--seed\",\"{seed}\",\"--window\",\"{window}\",\"--mode\",\"eval\",\"--non-interactive\",\"--schema\",\"flat\"]",
+      "verdict": "fail",
+      "invalid_reason": null,
+      "agent_argv": [
+        "D:\\github\\cove-lite\\target-eval\\rel\\release\\cove-lite.exe",
+        "run",
+        "--workspace",
+        "C:\\Users\\Lenovo\\.copilot\\session-state\\d1ecbf08-2b6b-492e-97d4-33c6d5d706b1\\files\\eval-line-edits\\cove-model-next-21940-028734600-2\\wt",
+        "--prompt-file",
+        "C:\\Users\\Lenovo\\.copilot\\session-state\\d1ecbf08-2b6b-492e-97d4-33c6d5d706b1\\files\\eval-line-edits\\cove-model-next-21940-028734600-2\\prompt.md",
+        "--data-dir",
+        "C:\\Users\\Lenovo\\.copilot\\session-state\\d1ecbf08-2b6b-492e-97d4-33c6d5d706b1\\files\\eval-line-edits\\cove-model-next-21940-028734600-2\\data",
+        "--seed",
+        "2",
+        "--window",
+        "55296",
+        "--mode",
+        "eval",
+        "--non-interactive",
+        "--schema",
+        "flat"
+      ],
+      "agent_exit_code": 3,
+      "agent_timed_out": false,
+      "agent_secs": 659.6817944,
+      "total_secs": 734.1098762,
+      "setup": [
+        {
+          "argv": [
+            "cargo",
+            "test",
+            "--offline",
+            "--lib",
+            "--no-run"
+          ],
+          "exit_code": 0,
+          "timed_out": false,
+          "secs": 36.1871343,
+          "log": "D:\\github\\cove-lite\\eval\\results\\20261205-q30b-b12977-54k-model-next-s123-line-edits8\\runs\\cove-model-next\\54k\\1-2\\02-setup.log",
+          "output_tail": "   Compiling cove v0.3.3 (C:\\Users\\Lenovo\\.copilot\\session-state\\d1ecbf08-2b6b-492e-97d4-33c6d5d706b1\\files\\eval-line-edits\\cove-model-next-21940-028734600-2\\wt)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 36.08s\n  Executable unittests src\\lib.rs (D:\\github\\cove-lite\\target-eval\\task-target\\debug\\deps\\cove-5afb60d09b4bb9c9.exe)\n"
+        }
+      ],
+      "judge": [
+        {
+          "argv": [
+            "cargo",
+            "test",
+            "--offline",
+            "--test",
+            "hidden_model_next"
+          ],
+          "exit_code": 101,
+          "timed_out": false,
+          "secs": 36.4203283,
+          "log": "D:\\github\\cove-lite\\eval\\results\\20261205-q30b-b12977-54k-model-next-s123-line-edits8\\runs\\cove-model-next\\54k\\1-2\\05-judge.log",
+          "output_tail": "   Compiling cove v0.3.3 (C:\\Users\\Lenovo\\.copilot\\session-state\\d1ecbf08-2b6b-492e-97d4-33c6d5d706b1\\files\\eval-line-edits\\cove-model-next-21940-028734600-2\\wt)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 34.47s\n     Running tests\\hidden_model_next.rs (D:\\github\\cove-lite\\target-eval\\task-target\\debug\\deps\\hidden_model_next-175e08d545d98195.exe)\n\nrunning 4 tests\ntest pinning_fast_without_a_fast_model_is_an_error ... FAILED\ntest pinning_main_and_named_models ... FAILED\ntest pinning_fast_overrides_routing_for_one_task_only ... FAILED\ntest auto_clears_a_pin ... ok\n\nfailures:\n\n---- pinning_fast_without_a_fast_model_is_an_error stdout ----\n\nthread 'pinning_fast_without_a_fast_model_is_an_error' (5324) panicked at tests\\hidden_model_next.rs:75:5:\nassertion `left == right` failed\n  left: \"premium\"\n right: \"other-model\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- pinning_main_and_named_models stdout ----\n\nthread 'pinning_main_and_named_models' (12152) panicked at tests\\hidden_model_next.rs:41:5:\nassertion `left == right` failed\n  left: \"fast\"\n right: \"premium\"\n\n---- pinning_fast_overrides_routing_for_one_task_only stdout ----\n\nthread 'pinning_fast_overrides_routing_for_one_task_only' (34504) panicked at tests\\hidden_model_next.rs:29:5:\nassertion `left == right` failed\n  left: \"premium\"\n right: \"fast\"\n\n\nfailures:\n    pinning_fast_overrides_routing_for_one_task_only\n    pinning_fast_without_a_fast_model_is_an_error\n    pinning_main_and_named_models\n\ntest result: FAILED. 1 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\n\nerror: test failed, to rerun pass `--test hidden_model_next`\n"
+        }
+      ],
+      "check": [
+        {
+          "argv": [
+            "cargo",
+            "test",
+            "--offline",
+            "--lib",
+            "model::routing"
+          ],
+          "exit_code": 101,
+          "timed_out": false,
+          "secs": 0.6100508,
+          "log": "D:\\github\\cove-lite\\eval\\results\\20261205-q30b-b12977-54k-model-next-s123-line-edits8\\runs\\cove-model-next\\54k\\1-2\\06-check.log",
+          "output_tail": "    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.44s\n     Running unittests src\\lib.rs (D:\\github\\cove-lite\\target-eval\\task-target\\debug\\deps\\cove-5afb60d09b4bb9c9.exe)\n\nrunning 5 tests\ntest model::routing::tests::has_no_model_next_subcommand_implementation ... FAILED\ntest model::routing::tests::unknown_fast_model_is_billed_like_the_main_model ... ok\ntest model::routing::tests::has_no_method_to_pin_next ... ok\ntest model::routing::tests::classifier_weighs_keywords_length_files_failures_and_budget ... ok\ntest model::routing::tests::routing_escalation_and_follow_ups ... ok\n\nfailures:\n\n---- model::routing::tests::has_no_model_next_subcommand_implementation stdout ----\n\nthread 'model::routing::tests::has_no_model_next_subcommand_implementation' (27424) panicked at src\\model\\routing.rs:655:5:\nassertion failed: result.is_err()\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    model::routing::tests::has_no_model_next_subcommand_implementation\n\ntest result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 264 filtered out; finished in 0.01s\n\nerror: test failed, to rerun pass `--lib`\n"
+        }
+      ],
+      "diff_file": "D:\\github\\cove-lite\\eval\\results\\20261205-q30b-b12977-54k-model-next-s123-line-edits8\\runs\\cove-model-next\\54k\\1-2\\agent.diff",
+      "diff_bytes": 3030,
+      "events_file": "D:\\github\\cove-lite\\eval\\results\\20261205-q30b-b12977-54k-model-next-s123-line-edits8\\runs\\cove-model-next\\54k\\1-2\\events.jsonl",
+      "run_dir": "D:\\github\\cove-lite\\eval\\results\\20261205-q30b-b12977-54k-model-next-s123-line-edits8\\runs\\cove-model-next\\54k\\1-2",
+      "worktree": "C:\\Users\\Lenovo\\.copilot\\session-state\\d1ecbf08-2b6b-492e-97d4-33c6d5d706b1\\files\\eval-line-edits\\cove-model-next-21940-028734600-2\\wt",
+      "cleanup_ok": true,
+      "cleanup_error": null,
+      "metrics": {
+        "events": 148,
+        "events_parse_errors": 0,
+        "model_calls": 33,
+        "model_calls_by_stage": {
+          "execute": 26,
+          "locate": 7
+        },
+        "input_tokens": 239824,
+        "output_tokens": 2789,
+        "max_input_tokens": 10321,
+        "count_error": {
+          "n": 33,
+          "min": 1.0,
+          "median": 1.0,
+          "max": 1.0
+        },
+        "cache_hit_ratio": 0.8071293948895857,
+        "cache_hit_ratio_same_step": 0.805311566687517,
+        "cache_hit_ratio_cross_stage": 0.7194551458447991,
+        "format_errors": 0,
+        "stops": {
+          "action_limit": 1
+        },
+        "edit_exact": 0,
+        "edit_whitespace": 0,
+        "edit_failed": 0,
+        "stale_read": 0,
+        "actions": 33,
+        "actions_with_notes": 1,
+        "actions_with_verify": 0,
+        "actions_with_finish": 0,
+        "note_calls": 0,
+        "step_done_calls": 2,
+        "agent_outcome": "stopped",
+        "last_stage": "stopped",
+        "last_stop_reason": "action_limit",
+        "schema": "flat",
+        "checks": 9,
+        "checks_passed": 2
+      }
+    },
+    {
+      "task": "cove-model-next",
+      "category": "feature",
+      "files_touched": 2,
+      "split": "dev",
+      "tier": "54k",
+      "window": 55296,
+      "seed": "3",
+      "repeat": 2,
+      "agent": "command:[\"D:\\\\github\\\\cove-lite\\\\target-eval\\\\rel\\\\release\\\\cove-lite.exe\",\"run\",\"--workspace\",\"{workdir}\",\"--prompt-file\",\"{prompt_file}\",\"--data-dir\",\"{data_dir}\",\"--seed\",\"{seed}\",\"--window\",\"{window}\",\"--mode\",\"eval\",\"--non-interactive\",\"--schema\",\"flat\"]",
+      "verdict": "fail",
+      "invalid_reason": null,
+      "agent_argv": [
+        "D:\\github\\cove-lite\\target-eval\\rel\\release\\cove-lite.exe",
+        "run",
+        "--workspace",
+        "C:\\Users\\Lenovo\\.copilot\\session-state\\d1ecbf08-2b6b-492e-97d4-33c6d5d706b1\\files\\eval-line-edits\\cove-model-next-21940-142912200-4\\wt",
+        "--prompt-file",
+        "C:\\Users\\Lenovo\\.copilot\\session-state\\d1ecbf08-2b6b-492e-97d4-33c6d5d706b1\\files\\eval-line-edits\\cove-model-next-21940-142912200-4\\prompt.md",
+        "--data-dir",
+        "C:\\Users\\Lenovo\\.copilot\\session-state\\d1ecbf08-2b6b-492e-97d4-33c6d5d706b1\\files\\eval-line-edits\\cove-model-next-21940-142912200-4\\data",
+        "--seed",
+        "3",
+        "--window",
+        "55296",
+        "--mode",
+        "eval",
+        "--non-interactive",
+        "--schema",
+        "flat"
+      ],
+      "agent_exit_code": 3,
+      "agent_timed_out": false,
+      "agent_secs": 475.1766578,
+      "total_secs": 569.4750498,
+      "setup": [
+        {
+          "argv": [
+            "cargo",
+            "test",
+            "--offline",
+            "--lib",
+            "--no-run"
+          ],
+          "exit_code": 0,
+          "timed_out": false,
+          "secs": 36.4248842,
+          "log": "D:\\github\\cove-lite\\eval\\results\\20261205-q30b-b12977-54k-model-next-s123-line-edits8\\runs\\cove-model-next\\54k\\2-3\\02-setup.log",
+          "output_tail": "   Compiling cove v0.3.3 (C:\\Users\\Lenovo\\.copilot\\session-state\\d1ecbf08-2b6b-492e-97d4-33c6d5d706b1\\files\\eval-line-edits\\cove-model-next-21940-142912200-4\\wt)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 36.30s\n  Executable unittests src\\lib.rs (D:\\github\\cove-lite\\target-eval\\task-target\\debug\\deps\\cove-5afb60d09b4bb9c9.exe)\n"
+        }
+      ],
+      "judge": [
+        {
+          "argv": [
+            "cargo",
+            "test",
+            "--offline",
+            "--test",
+            "hidden_model_next"
+          ],
+          "exit_code": 101,
+          "timed_out": false,
+          "secs": 36.673905500000004,
+          "log": "D:\\github\\cove-lite\\eval\\results\\20261205-q30b-b12977-54k-model-next-s123-line-edits8\\runs\\cove-model-next\\54k\\2-3\\05-judge.log",
+          "output_tail": "   Compiling cove v0.3.3 (C:\\Users\\Lenovo\\.copilot\\session-state\\d1ecbf08-2b6b-492e-97d4-33c6d5d706b1\\files\\eval-line-edits\\cove-model-next-21940-142912200-4\\wt)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 34.59s\n     Running tests\\hidden_model_next.rs (D:\\github\\cove-lite\\target-eval\\task-target\\debug\\deps\\hidden_model_next-175e08d545d98195.exe)\n\nrunning 4 tests\ntest pinning_main_and_named_models ... FAILED\ntest pinning_fast_overrides_routing_for_one_task_only ... FAILED\ntest pinning_fast_without_a_fast_model_is_an_error ... FAILED\ntest auto_clears_a_pin ... ok\n\nfailures:\n\n---- pinning_main_and_named_models stdout ----\n\nthread 'pinning_main_and_named_models' (30380) panicked at tests\\hidden_model_next.rs:39:5:\nassertion `left == right` failed\n  left: \"auto\"\n right: \"premium\"\n\n---- pinning_fast_overrides_routing_for_one_task_only stdout ----\n\nthread 'pinning_fast_overrides_routing_for_one_task_only' (2800) panicked at tests\\hidden_model_next.rs:27:5:\nassertion `left == right` failed\n  left: \"auto\"\n right: \"fast\"\n\n---- pinning_fast_without_a_fast_model_is_an_error stdout ----\n\nthread 'pinning_fast_without_a_fast_model_is_an_error' (20060) panicked at tests\\hidden_model_next.rs:68:5:\nassertion failed: router.pin_next_task(\"fast\").is_err()\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    pinning_fast_overrides_routing_for_one_task_only\n    pinning_fast_without_a_fast_model_is_an_error\n    pinning_main_and_named_models\n\ntest result: FAILED. 1 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\n\nerror: test failed, to rerun pass `--test hidden_model_next`\n"
+        }
+      ],
+      "check": [
+        {
+          "argv": [
+            "cargo",
+            "test",
+            "--offline",
+            "--lib",
+            "model::routing"
+          ],
+          "exit_code": 101,
+          "timed_out": false,
+          "secs": 19.9977871,
+          "log": "D:\\github\\cove-lite\\eval\\results\\20261205-q30b-b12977-54k-model-next-s123-line-edits8\\runs\\cove-model-next\\54k\\2-3\\06-check.log",
+          "output_tail": "   Compiling cove v0.3.3 (C:\\Users\\Lenovo\\.copilot\\session-state\\d1ecbf08-2b6b-492e-97d4-33c6d5d706b1\\files\\eval-line-edits\\cove-model-next-21940-142912200-4\\wt)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 17.92s\n     Running unittests src\\lib.rs (D:\\github\\cove-lite\\target-eval\\task-target\\debug\\deps\\cove-5afb60d09b4bb9c9.exe)\n\nrunning 4 tests\ntest model::routing::tests::has_no_method_to_pin_next ... FAILED\ntest model::routing::tests::unknown_fast_model_is_billed_like_the_main_model ... ok\ntest model::routing::tests::classifier_weighs_keywords_length_files_failures_and_budget ... ok\ntest model::routing::tests::routing_escalation_and_follow_ups ... ok\n\nfailures:\n\n---- model::routing::tests::has_no_method_to_pin_next stdout ----\n\nthread 'model::routing::tests::has_no_method_to_pin_next' (34780) panicked at src\\model\\routing.rs:617:5:\nassertion failed: result.is_err()\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    model::routing::tests::has_no_method_to_pin_next\n\ntest result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 264 filtered out; finished in 0.01s\n\nerror: test failed, to rerun pass `--lib`\n"
+        }
+      ],
+      "diff_file": "D:\\github\\cove-lite\\eval\\results\\20261205-q30b-b12977-54k-model-next-s123-line-edits8\\runs\\cove-model-next\\54k\\2-3\\agent.diff",
+      "diff_bytes": 1498,
+      "events_file": "D:\\github\\cove-lite\\eval\\results\\20261205-q30b-b12977-54k-model-next-s123-line-edits8\\runs\\cove-model-next\\54k\\2-3\\events.jsonl",
+      "run_dir": "D:\\github\\cove-lite\\eval\\results\\20261205-q30b-b12977-54k-model-next-s123-line-edits8\\runs\\cove-model-next\\54k\\2-3",
+      "worktree": "C:\\Users\\Lenovo\\.copilot\\session-state\\d1ecbf08-2b6b-492e-97d4-33c6d5d706b1\\files\\eval-line-edits\\cove-model-next-21940-142912200-4\\wt",
+      "cleanup_ok": true,
+      "cleanup_error": null,
+      "metrics": {
+        "events": 110,
+        "events_parse_errors": 0,
+        "model_calls": 27,
+        "model_calls_by_stage": {
+          "execute": 20,
+          "locate": 7
+        },
+        "input_tokens": 204602,
+        "output_tokens": 3335,
+        "max_input_tokens": 11348,
+        "count_error": {
+          "n": 27,
+          "min": 1.0,
+          "median": 1.0,
+          "max": 1.0
+        },
+        "cache_hit_ratio": 0.8623864869356116,
+        "cache_hit_ratio_same_step": 0.8797081524733409,
+        "cache_hit_ratio_cross_stage": 0.015260878531656011,
+        "format_errors": 0,
+        "stops": {
+          "action_limit": 1
+        },
+        "edit_exact": 0,
+        "edit_whitespace": 0,
+        "edit_failed": 0,
+        "stale_read": 0,
+        "actions": 27,
+        "actions_with_notes": 1,
+        "actions_with_verify": 0,
+        "actions_with_finish": 0,
+        "note_calls": 0,
+        "step_done_calls": 2,
+        "agent_outcome": "stopped",
+        "last_stage": "stopped",
+        "last_stop_reason": "action_limit",
+        "schema": "flat",
+        "checks": 6,
+        "checks_passed": 3
+      }
+    }
+  ]
+}
