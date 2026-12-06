@@ -7,3 +7,7 @@ eval/results/**/runs/
 *.exe
 *.pdb
 *.log
+
+# 本机专用：代码索引缓存、带本机路径的 MCP 配置
+/.codeatlas/
+/.cove.json

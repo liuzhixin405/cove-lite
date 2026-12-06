@@ -1,0 +1,23 @@
+@echo off
+setlocal
+
+set "ROOT=%~dp0"
+if "%ROOT:~-1%"=="\" set "ROOT=%ROOT:~0,-1%"
+set "COVE_EXE=%ROOT%\target\release\cove-lite.exe"
+
+if not exist "%COVE_EXE%" (
+  echo [cove-lite] exe not found: "%COVE_EXE%"
+  echo Please build release first: cargo build --release
+  exit /b 1
+)
+
+pushd "%ROOT%" >nul
+if "%~1"=="" (
+  "%COVE_EXE%" resume --workspace "%ROOT%"
+) else (
+  "%COVE_EXE%" resume %*
+)
+set "CODE=%ERRORLEVEL%"
+popd >nul
+
+exit /b %CODE%
