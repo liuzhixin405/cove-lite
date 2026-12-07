@@ -1,0 +1,31 @@
+## .NET build artifacts
+bin/
+obj/
+
+## Visual Studio
+.vs/
+*.user
+*.suo
+*.userprefs
+*.DotSettings.user
+
+## Rider / JetBrains
+.idea/
+*.sln.DotSettings
+
+## NuGet
+*.nupkg
+packages/
+
+## OS files
+.DS_Store
+Thumbs.db
+
+## Misc
+bug.txt
+
+## 早期运行留下的脚手架：CLI 目录曾被当成 agent 的工作区，
+## 于是生成了这些 README 和空目录，既不是示例代码也不是文档。
+src/AgentDemo.Cli/README.md
+src/AgentDemo.Cli/my_project/
+src/AgentDemo.Cli/project/

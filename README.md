@@ -57,6 +57,7 @@ cove-lite drop ID                             # 删除会话
 | `eval/` | 评测任务（`tasks/`）、结果（`results/`）、模型探针（`probe/`） |
 | `tools/probe/` | 探针脚本（Python） |
 | `skills/` | 给 cove 用的技能 |
+| `demo/` | cove-lite 自己生成的示例项目（`agent/`，.NET 8），不参与构建与发布，说明见 [`demo/README.md`](demo/README.md) |
 
 ## 开发约定
 
