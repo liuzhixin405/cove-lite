@@ -1689,6 +1689,49 @@ async fn a_step_over_several_files_gets_more_actions() {
 }
 
 #[tokio::test]
+async fn a_step_that_keeps_progressing_past_its_action_limit_goes_on() {
+    let fx = fixture();
+    let names = ["a", "b", "c", "d", "e", "f"];
+    for name in names {
+        std::fs::write(fx.ws.root().join(format!("{name}.txt")), format!("{name} = 1\n")).unwrap();
+    }
+    // One file in the step: the limit is 4 actions, and every read shows new lines.
+    let mut script = quick_locate();
+    script.extend(names.iter().map(|name| json!({"action": "read", "path": format!("{name}.txt")})));
+    script.push(json!({"action": "step_done"}));
+    let model = ScriptedModel::actions(script);
+    let mut config = cfg();
+    config.execute_actions = Some(4);
+    let (outcome, ui, id) = start_and_run(&fx, &model, project(None, None), config).await;
+    // Seven actions: three past the limit, which was extended once at the fourth.
+    assert_eq!(outcome.unwrap(), Outcome::Unverified, "{}", ui.text());
+    assert_eq!(stop_reason(&fx, &id), None);
+    assert_eq!(model.seen().len(), 8);
+    let extended = events(&fx, &id).iter().filter(|e| e.data.get("action_limit_extended").is_some()).count();
+    assert_eq!(extended, 1);
+}
+
+#[tokio::test]
+async fn a_step_that_stopped_progressing_stops_at_its_action_limit() {
+    let fx = fixture();
+    let mut script = quick_locate();
+    script.extend(["a", "b", "c"].map(|name| json!({"action": "read", "path": format!("{name}.txt")})));
+    // The fourth action is refused: no progress since the third read, and the limit is 4.
+    script.push(json!({"action": "no_such_action"}));
+    script.push(json!({"action": "step_done"}));
+    for name in ["a", "b", "c"] {
+        std::fs::write(fx.ws.root().join(format!("{name}.txt")), format!("{name} = 1\n")).unwrap();
+    }
+    let model = ScriptedModel::actions(script);
+    let mut config = cfg();
+    config.execute_actions = Some(4);
+    let (outcome, ui, id) = start_and_run(&fx, &model, project(None, None), config).await;
+    assert_eq!(outcome.unwrap(), Outcome::Stopped, "{}", ui.text());
+    assert_eq!(stop_reason(&fx, &id).as_deref(), Some("action_limit"));
+    assert!(!events(&fx, &id).iter().any(|e| e.data.get("action_limit_extended").is_some()));
+}
+
+#[tokio::test]
 async fn a_read_without_path_and_start_is_not_guessed() {
     let fx = fixture();
     let mut script = quick_locate();

@@ -170,6 +170,9 @@ pub struct Counts {
     /// `execute` when the step's actions were last given a fresh allowance (a repair round
     /// of the task-named interfaces, a dropped test): the step's limit counts from there.
     pub execute_base: u32,
+    /// Actions added to the step's limit because it was still making progress when the
+    /// limit was reached; dropped with every fresh allowance.
+    pub execute_extra: u32,
     pub verify_all_failures: u32,
 }
 
@@ -1975,7 +1978,16 @@ impl<M: Model, U: Ui> Agent<M, U> {
             .state()
             .current_step()
             .map_or(0, |s| s.files.len().saturating_sub(1).min(6)) as u32;
-        self.limits.execute_actions + 5 * extra
+        self.limits.execute_actions + 5 * extra + self.counts.execute_extra
+    }
+
+    /// Whether a step at its action limit may go on: it made progress (a new fact, an
+    /// applied change, a check result) within the last half no-progress window, so it is
+    /// still moving rather than circling. The no-progress rule, the loop detector, K_fix
+    /// and the task's call limit still stop a step that is not.
+    fn step_still_progressing(&self) -> bool {
+        let recent = (self.limits.no_progress(false) / 2).max(1);
+        self.since_progress < recent
     }
 
     /// Whether the current step is a behavior whose test has not failed yet and is not
@@ -2089,6 +2101,7 @@ impl<M: Model, U: Ui> Agent<M, U> {
         self.last_failure = None;
         self.suggestions.clear();
         self.counts.execute_base = self.counts.execute;
+        self.counts.execute_extra = 0;
         Ok(())
     }
 
@@ -2281,6 +2294,19 @@ impl<M: Model, U: Ui> Agent<M, U> {
                     }
                     self.enter_execute(None, Vec::new())?;
                     return Ok(Flow::Next(Stage::Execute));
+                }
+                if self.step_still_progressing() {
+                    let more = self.limits.execute_actions;
+                    self.counts.execute_extra += more;
+                    self.ui.say(
+                        Say::Warn,
+                        &format!("execute reached {limit} actions but is still making progress; allowing {more} more"),
+                    );
+                    self.session.log(
+                        EventKind::StateChange,
+                        json!({ "action_limit_extended": more, "used": used, "since_progress": self.since_progress }),
+                    )?;
+                    continue;
                 }
                 return Ok(Flow::Stop(
                     StopReason::ActionLimit,
@@ -3374,6 +3400,7 @@ impl<M: Model, U: Ui> Agent<M, U> {
         if next == Stage::Execute {
             self.counts.execute = 0;
             self.counts.execute_base = 0;
+            self.counts.execute_extra = 0;
             self.exhausted_failures = 0;
             self.lock_rejections = 0;
             self.last_failure = None;
@@ -3764,6 +3791,7 @@ impl<M: Model, U: Ui> Agent<M, U> {
                 self.limits.verify_all_rounds
             ));
             self.counts.execute_base = self.counts.execute;
+            self.counts.execute_extra = 0;
             self.set_step_status(StepStatus::Running)?;
             return Ok(Flow::Next(Stage::Execute));
         }
