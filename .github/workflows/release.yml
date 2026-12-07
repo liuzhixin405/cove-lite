@@ -1,0 +1,113 @@
+name: release
+
+# 推送 v* 标签即构建各平台可执行文件并发布 GitHub Release。
+# 二进制由本仓库源码在各平台的原生 runner 上编译（不交叉编译），
+# 产物直接命名为 cove-lite-<version>-<platform>[.exe] 上传。
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: build ${{ matrix.platform }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: windows-x86_64
+            ext: .exe
+          - os: ubuntu-latest
+            platform: linux-x86_64
+            ext: ""
+          - os: macos-latest
+            platform: macos-aarch64
+            ext: ""
+          - os: macos-15-intel
+            platform: macos-x86_64
+            ext: ""
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust stable
+        shell: bash
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+          rustc --version
+
+      - name: Cache cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-${{ matrix.platform }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ matrix.platform }}-cargo-
+
+      - name: Build
+        shell: bash
+        run: cargo build --release --locked --bin cove-lite --bin cl-eval
+
+      - name: Package
+        shell: bash
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          mkdir -p dist
+          cp "target/release/cove-lite${{ matrix.ext }}" \
+             "dist/cove-lite-$version-${{ matrix.platform }}${{ matrix.ext }}"
+          cp "target/release/cl-eval${{ matrix.ext }}" \
+             "dist/cl-eval-$version-${{ matrix.platform }}${{ matrix.ext }}"
+          ls -l dist
+
+      - name: Upload binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.platform }}
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    name: publish release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: List downloads
+        run: ls -l dist
+
+      - name: Create or update the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          version="${tag#v}"
+          flags=()
+          # 0.x 版本标记为预发布，避免被当成稳定版推荐。
+          case "$version" in 0.*) flags+=(--prerelease) ;; esac
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" dist/* --clobber
+          else
+            gh release create "$tag" dist/* \
+              --title "cove-lite $tag" \
+              --generate-notes \
+              "${flags[@]}"
+          fi
