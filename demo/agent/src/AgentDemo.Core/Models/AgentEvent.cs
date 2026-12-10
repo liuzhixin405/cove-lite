@@ -31,4 +31,5 @@ public static class EventTypes
     public const string ModelResponse = "model_response";
     public const string Error = "error";
     public const string Completion = "completion";
+    public const string ContextCompression = "context_compression";
 }

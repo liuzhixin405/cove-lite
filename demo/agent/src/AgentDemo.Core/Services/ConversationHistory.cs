@@ -48,6 +48,24 @@ public class ConversationHistory
     }
 
     /// <summary>
+    /// Replace the whole history with one compressed summary turn, so later
+    /// prompts (and the context budget) work from the short summary instead of
+    /// the full transcript.
+    /// </summary>
+    public void ReplaceWithSummary(string summary)
+    {
+        _turns.Clear();
+        if (!string.IsNullOrWhiteSpace(summary))
+        {
+            _turns.Add(new ConversationTurn
+            {
+                UserInput = "[compressed conversation summary]",
+                AgentResponse = summary
+            });
+        }
+    }
+
+    /// <summary>
     /// Get the last N turns (or all if fewer).
     /// </summary>
     public IReadOnlyList<ConversationTurn> GetRecentTurns(int count = 5)

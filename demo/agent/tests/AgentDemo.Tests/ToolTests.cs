@@ -139,4 +139,30 @@ public class ToolTests
         var action = new AgentAction { Type = "note", Content = "" };
         Assert.False(tool.Validate(action));
     }
+
+    [Fact]
+    public async Task SearchTool_NoMatches_ReturnsDescriptiveMessage()
+    {
+        var tool = new SearchTool();
+        var action = new AgentAction { Type = "search", Pattern = "xyznonexistent", Path = _tempDir };
+
+        var result = await tool.ExecuteAsync(action);
+
+        Assert.True(result.Success);
+        Assert.Contains("No matches found", result.Output);
+        Assert.Contains("xyznonexistent", result.Output);
+        Assert.Contains("workspace", result.Output);
+    }
+
+    [Fact]
+    public async Task SearchTool_NoMatches_IncludesPatternInOutput()
+    {
+        var tool = new SearchTool();
+        var action = new AgentAction { Type = "search", Pattern = "uniquepattern123", Path = _tempDir };
+
+        var result = await tool.ExecuteAsync(action);
+
+        Assert.True(result.Success);
+        Assert.Contains("uniquepattern123", result.Output);
+    }
 }

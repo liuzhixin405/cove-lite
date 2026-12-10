@@ -91,4 +91,11 @@ public class ModelService : IAgentModel
             return false;
         }
     }
+
+    public async Task<int?> GetContextWindowTokensAsync(CancellationToken cancellationToken = default)
+    {
+        // Placeholder - real implementation would query the model API
+        // e.g., GET /v1/models or use model-specific metadata
+        return null;
+    }
 }

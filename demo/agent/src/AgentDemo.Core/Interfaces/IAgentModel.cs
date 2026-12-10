@@ -36,4 +36,10 @@ public interface IAgentModel
     /// </summary>
     /// <returns>True if available.</returns>
     Task<bool> IsAvailableAsync();
+
+    /// <summary>
+    /// Get the context window size (max tokens) for the current model.
+    /// </summary>
+    /// <returns>Context window size in tokens, or null if unavailable.</returns>
+    Task<int?> GetContextWindowTokensAsync(CancellationToken cancellationToken = default);
 }

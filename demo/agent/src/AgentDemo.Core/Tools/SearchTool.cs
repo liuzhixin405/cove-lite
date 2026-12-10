@@ -59,7 +59,7 @@ public class SearchTool : ITool
             return new ActionResult
             {
                 Success = true,
-                Output = results.Count > 0 ? string.Join("\n", results) : "No matches found",
+                Output = results.Count > 0 ? string.Join("\n", results) : $"No matches found for pattern '{action.Pattern}'. The workspace may be empty or the pattern does not match any file content.",
                 AffectedFiles = new List<string>()
             };
         }

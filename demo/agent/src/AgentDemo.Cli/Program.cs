@@ -19,7 +19,7 @@ var ui = new ConsoleUserInterface();
 ui.Display("=== AgentDemo CLI ===");
 ui.Display($"Model endpoint: {agentConfig.BaseUrl}");
 ui.Display($"Model name: {agentConfig.ModelName}");
-ui.Display($"Max steps: {agentConfig.MaxSteps}");
+
 ui.Display("");
 
 // Check model availability
@@ -83,7 +83,11 @@ while (true)
         conversationHistory.Clear();
     }
 
-    var loop = new AgentLoop(registry, maxSteps: agentConfig.MaxSteps);
+    var loop = new AgentLoop(
+        registry,
+        contextManager: new ContextManager(agentConfig, modelService),
+        conversationHistory: conversationHistory,
+        maxSteps: agentConfig.MaxSteps);
     string? lastAgentResponse = null;
 
     loop.OnEvent = evt =>
@@ -91,32 +95,56 @@ while (true)
         switch (evt.Type)
         {
             case "step_start":
-                ui.Display($"[Step {evt.Step}] Starting...");
+                ui.Display($"步骤 {evt.Step}");
                 break;
             case "action_end":
                 var status = evt.Data.TryGetValue("status", out var s) ? s?.ToString() : "unknown";
                 if (status == "failure")
                 {
                     var err = evt.Data.TryGetValue("error", out var e) ? e?.ToString() : "unknown error";
-                    ui.DisplayError($"[Step {evt.Step}] Action failed: {err}");
+                    ui.DisplayError($"步骤 {evt.Step} Action failed: {err}");
                 }
                 else if (status == "done")
                 {
                     var output = evt.Data.TryGetValue("output", out var o) ? o?.ToString() : "";
                     if (!string.IsNullOrEmpty(output))
                     {
-                        ui.DisplaySuccess($"[Step {evt.Step}] {output}");
+                        ui.DisplaySuccess($"步骤 {evt.Step} {output}");
                         lastAgentResponse = output;
                     }
                     else
                     {
-                        ui.DisplaySuccess($"[Step {evt.Step}] Action completed (done).");
+                        ui.DisplaySuccess($"步骤 {evt.Step} Action completed (done).");
                         lastAgentResponse = "Task completed.";
+                    }
+                }
+                else if (status == "success")
+                {
+                    var output = evt.Data.TryGetValue("output", out var o) ? o?.ToString() : "";
+                    if (!string.IsNullOrEmpty(output) && output.StartsWith("No matches found"))
+                    {
+                        ui.Display($"步骤 {evt.Step} 搜索完成（空结果）: {output}");
+                    }
+                    else if (!string.IsNullOrEmpty(output))
+                    {
+                        ui.Display($"步骤 {evt.Step} Action success: {output}");
+                    }
+                    else
+                    {
+                        ui.Display($"步骤 {evt.Step} Action success.");
                     }
                 }
                 else
                 {
-                    ui.Display($"[Step {evt.Step}] Action {status}.");
+                    var output = evt.Data.TryGetValue("output", out var o) ? o?.ToString() : "";
+                    if (!string.IsNullOrEmpty(output))
+                    {
+                        ui.Display($"步骤 {evt.Step} Action {status}: {output}");
+                    }
+                    else
+                    {
+                        ui.Display($"步骤 {evt.Step} Action {status}.");
+                    }
                 }
                 break;
             case "completion":
@@ -129,16 +157,22 @@ while (true)
 
     var state = await loop.RunAsync(async ct =>
     {
-        var userPrompt = $"{systemPrompt}\n\nTask: {task}\n\nCurrent step: {loop.State.CurrentStep + 1}";
+        var memoryCtx = !string.IsNullOrEmpty(loop.CurrentMemoryContext) 
+            ? $"\n\nRelevant memory:\n{loop.CurrentMemoryContext}" : "";
+        var planCtx = !string.IsNullOrEmpty(loop.CurrentPlanContext) 
+            ? $"\n{loop.CurrentPlanContext}" : "";
+        var routeCtx = !string.IsNullOrEmpty(loop.CurrentRoute) 
+            ? $"\nTask route: {loop.CurrentRoute}" : "";
+        var userPrompt = $"{systemPrompt}\n\nTask: {task}{planCtx}{routeCtx}{memoryCtx}\n\nCurrent step: {loop.State.CurrentStep + 1}";
         var response = await modelService.CompleteAsync(userPrompt, historyContext, ct);
         return response;
-    }, CancellationToken.None);
+    }, task, CancellationToken.None);
 
     // Record this turn in history
     conversationHistory.AddTurn(task, lastAgentResponse ?? "No response");
 
     ui.Display($"Session: {state.SessionId}");
-    ui.Display($"Steps: {state.CurrentStep}");
+    ui.Display($"步骤 {state.CurrentStep}");
     ui.Display($"Actions: {state.TotalActions}\n");
 
     if (!string.IsNullOrEmpty(state.ErrorMessage))
@@ -158,12 +192,17 @@ static string BuildSystemPrompt()
     return """
 You are an AI agent that completes tasks by issuing JSON actions.
 Available actions:
-- {"action":"search","pattern":"regex","path":"optional/path"} - Search files
+- {"action":"write","path":"file/path","content":"file content"} - Create a new file or overwrite an existing file
 - {"action":"read","path":"file/path"} - Read a file
-- {"action":"write","path":"file/path","content":"file content"} - Write a file
 - {"action":"edit","path":"file/path","search":"old text","replace":"new text"} - Edit a file
+- {"action":"search","pattern":"regex","path":"optional/path"} - Search files
 - {"action":"note","content":"observation"} - Record a note
 - {"action":"done","content":"final output"} - Mark task complete
+
+Routing rules:
+- To create a NEW file (e.g. HTML, config, script): use write directly. Do NOT search first.
+- To modify an EXISTING file: use read or search first to understand the file, then edit.
+- When the task says "write/create/generate a file", the first action should be write.
 
 Respond with ONLY a single JSON action object. No other text.
 """;

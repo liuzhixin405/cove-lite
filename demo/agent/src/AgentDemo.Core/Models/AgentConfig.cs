@@ -25,4 +25,10 @@ public class AgentConfig
 
     /// <summary>Optional API key for the model endpoint.</summary>
     public string? ApiKey { get; set; }
+
+    /// <summary>Fallback context window size in tokens when model info is unavailable.</summary>
+    public int ContextWindowTokens { get; set; } = 128000;
+
+    /// <summary>Threshold ratio (0-1) of context window usage that triggers compression. Default 0.8 (80%).</summary>
+    public double CompressionThreshold { get; set; } = 0.8;
 }

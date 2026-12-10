@@ -39,4 +39,14 @@ public class ToolRegistryTests
             Assert.NotNull(tool);
         }
     }
+
+    [Fact]
+    public void TryGet_WriteTool_ReturnsCorrectActionType()
+    {
+        var registry = ToolRegistry.CreateDefault();
+        Assert.True(registry.TryGet("write", out var tool));
+        Assert.NotNull(tool);
+        Assert.Equal("write", tool!.ActionType);
+        Assert.IsType<WriteTool>(tool);
+    }
 }
