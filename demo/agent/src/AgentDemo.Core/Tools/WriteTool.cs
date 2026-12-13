@@ -2,10 +2,7 @@ using AgentDemo.Core.Models;
 
 namespace AgentDemo.Core.Tools;
 
-/// <summary>
-/// Write tool - creates or overwrites a file with content.
-/// Agent tool action.
-/// </summary>
+/// <summary>The write tool behind <c>write_file</c>: creates or overwrites a file (and its missing directories) with the content.</summary>
 public class WriteTool : ITool
 {
     public string ActionType => "write";
@@ -15,29 +12,30 @@ public class WriteTool : ITool
         return !string.IsNullOrEmpty(action.Path) && action.Content != null;
     }
 
-    public async Task<ActionResult> ExecuteAsync(AgentAction action, CancellationToken ct = default)
+    public async Task<ActionResult> ExecuteAsync(AgentAction action, CancellationToken cancellationToken = default)
     {
         if (!Validate(action))
-            return new ActionResult { Success = false, Error = "Path and Content are required for write" };
+        {
+            return LegacyToolResults.Failure("Path and Content are required for write");
+        }
 
+        var path = action.Path!;
+        var content = action.Content!;
         try
         {
-            var dir = Path.GetDirectoryName(action.Path);
-            if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
-                Directory.CreateDirectory(dir);
-
-            await File.WriteAllTextAsync(action.Path!, action.Content!, ct);
-
-            return new ActionResult
+            var directory = Path.GetDirectoryName(path);
+            if (!string.IsNullOrEmpty(directory))
             {
-                Success = true,
-                Output = $"File written: {action.Path} ({action.Content!.Length} chars)",
-                AffectedFiles = new List<string> { action.Path! }
-            };
+                Directory.CreateDirectory(directory);
+            }
+
+            await File.WriteAllTextAsync(path, content, cancellationToken);
         }
-        catch (Exception ex)
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            return new ActionResult { Success = false, Error = $"Write failed: {ex.Message}" };
+            return LegacyToolResults.Failure($"Write failed: {exception.Message}");
         }
+
+        return LegacyToolResults.Success($"File written: {path} ({content.Length} chars)", path);
     }
 }

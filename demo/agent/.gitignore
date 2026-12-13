@@ -29,3 +29,6 @@ bug.txt
 src/AgentDemo.Cli/README.md
 src/AgentDemo.Cli/my_project/
 src/AgentDemo.Cli/project/
+
+## Agent runtime data
+.agent/

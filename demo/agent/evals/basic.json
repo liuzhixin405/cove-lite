@@ -1,0 +1,48 @@
+{
+  // 基础评估集（第 19 章）：读文件、编辑文件、计算器各一个用例。
+  // 离线运行用每个用例自带的 script 回放模型回复；加 --live 时用真实模型，script 不再使用。
+  "name": "basic",
+  "cases": [
+    {
+      "id": "read-file",
+      "task": "读一下 notes.txt，告诉我会议定在哪天。",
+      "workspaceFiles": { "notes.txt": "周会改到周四下午三点。" },
+      "script": [
+        { "tool_calls": [ { "id": "c1", "name": "read_file", "arguments": { "path": "notes.txt" } } ] },
+        { "content": "会议定在周四下午三点。" }
+      ],
+      "expectedTrajectory": [ { "name": "read_file", "arguments": { "path": "notes.txt" } } ],
+      "trajectoryMode": "exact",
+      "mustContain": [ "周四" ],
+      "referenceAnswer": "会议定在周四下午三点。",
+      "minSimilarity": 0.6
+    },
+    {
+      "id": "edit-file",
+      "task": "把 config.ini 里的 port=8080 改成 port=9090。",
+      "workspaceFiles": { "config.ini": "[server]\nport=8080\n" },
+      "script": [
+        { "tool_calls": [ { "id": "c1", "name": "read_file", "arguments": { "path": "config.ini" } } ] },
+        { "tool_calls": [ { "id": "c2", "name": "replace_text", "arguments": { "path": "config.ini", "old": "port=8080", "new": "port=9090" } } ] },
+        { "content": "已把 port 改成 9090。" }
+      ],
+      "expectedTrajectory": [
+        { "name": "read_file" },
+        { "name": "replace_text", "arguments": { "old": "port=8080", "new": "port=9090" } }
+      ],
+      "trajectoryMode": "inOrder",
+      "mustContain": [ "9090" ]
+    },
+    {
+      "id": "calculator",
+      "task": "算一下 (17 + 25) * 3 等于多少。",
+      "script": [
+        { "tool_calls": [ { "id": "c1", "name": "calculator", "arguments": { "expression": "(17 + 25) * 3" } } ] },
+        { "content": "(17 + 25) * 3 = 126" }
+      ],
+      "expectedTrajectory": [ { "name": "calculator" } ],
+      "trajectoryMode": "exact",
+      "mustContain": [ "126" ]
+    }
+  ]
+}

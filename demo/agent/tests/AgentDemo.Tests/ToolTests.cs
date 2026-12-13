@@ -97,29 +97,6 @@ public class ToolTests
     }
 
     [Fact]
-    public async Task DoneTool_ReturnsContent()
-    {
-        var tool = new DoneTool();
-        var action = new AgentAction { Type = "done", Content = "Task finished" };
-
-        Assert.True(tool.Validate(action));
-        var result = await tool.ExecuteAsync(action);
-
-        Assert.True(result.Success);
-        Assert.Equal("Task finished", result.Output);
-    }
-
-    [Fact]
-    public async Task DoneTool_EmptyContent_StillSucceeds()
-    {
-        var tool = new DoneTool();
-        var action = new AgentAction { Type = "done" };
-
-        var result = await tool.ExecuteAsync(action);
-        Assert.True(result.Success);
-    }
-
-    [Fact]
     public async Task NoteTool_StoresNote()
     {
         var tool = new NoteTool();

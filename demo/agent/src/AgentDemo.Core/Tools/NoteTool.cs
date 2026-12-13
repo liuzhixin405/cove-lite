@@ -3,35 +3,25 @@ using AgentDemo.Core.Models;
 namespace AgentDemo.Core.Tools;
 
 /// <summary>
-/// Note tool - records notes/observations during agent execution.
-/// Agent tool action.
+/// The note tool behind <c>note</c>: the model writes a short note for itself. The note is not stored anywhere; it comes back as
+/// the observation (<c>"Note recorded: ..."</c>) and so stays in the model's context for the rest of the run.
 /// </summary>
 public class NoteTool : ITool
 {
-    private readonly List<string> _notes = new();
-
     public string ActionType => "note";
-
-    public IReadOnlyList<string> Notes => _notes.AsReadOnly();
 
     public bool Validate(AgentAction action)
     {
         return !string.IsNullOrEmpty(action.Content);
     }
 
-    public Task<ActionResult> ExecuteAsync(AgentAction action, CancellationToken ct = default)
+    public Task<ActionResult> ExecuteAsync(AgentAction action, CancellationToken cancellationToken = default)
     {
         if (!Validate(action))
-            return Task.FromResult(new ActionResult { Success = false, Error = "Content is required for note" });
-
-        var noteEntry = $"[{DateTime.UtcNow:HH:mm:ss}] {action.Content}";
-        _notes.Add(noteEntry);
-
-        return Task.FromResult(new ActionResult
         {
-            Success = true,
-            Output = $"Note recorded: {action.Content}",
-            AffectedFiles = new List<string>()
-        });
+            return Task.FromResult(LegacyToolResults.Failure("Content is required for note"));
+        }
+
+        return Task.FromResult(LegacyToolResults.Success($"Note recorded: {action.Content}"));
     }
 }
