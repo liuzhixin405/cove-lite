@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>代号：靶场 — CS 风格网页射击</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #000; font-family: "Microsoft YaHei", system-ui, sans-serif; }
+  #app, #app canvas { width: 100%; height: 100%; display: block; }
+
+  /* ---- 准星 ---- */
+  #crosshair { position: fixed; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; z-index: 10; }
+  .ch-line { position: absolute; left: -1px; top: -7px; width: 2px; height: 14px; background: #e8f6e8;
+    box-shadow: 0 0 2px #000; transition: transform .05s linear; }
+  #hitmark { position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%) rotate(45deg);
+    width: 22px; height: 22px; pointer-events: none; z-index: 11; opacity: 0; }
+  #hitmark::before, #hitmark::after { content: ""; position: absolute; background: #fff; }
+  #hitmark::before { left: 10px; top: 0; width: 2px; height: 22px; }
+  #hitmark::after { top: 10px; left: 0; height: 2px; width: 22px; }
+  #hitmark.show { opacity: 1; }
+  #hitmark.head::before, #hitmark.head::after { background: #ff4444; }
+
+  /* ---- HUD ---- */
+  .hudbox { position: fixed; z-index: 10; color: #e8f0e8; text-shadow: 0 1px 3px #000; user-select: none; }
+  #hpbox { left: 24px; bottom: 22px; width: 240px; }
+  #hpbarWrap { width: 100%; height: 14px; background: rgba(0,0,0,.55); border: 1px solid rgba(255,255,255,.35); }
+  #hpbar { height: 100%; width: 100%; background: #67d667; transition: width .15s; }
+  #hpbar.low { background: #e04b3a; }
+  #hptext { position: absolute; left: 8px; top: -2px; font-size: 12px; font-weight: bold; }
+  #ammobox { right: 26px; bottom: 20px; text-align: right; }
+  #wname { font-size: 13px; opacity: .85; }
+  #ammo { font-size: 42px; font-weight: bold; line-height: 1; }
+  #ammoReserve { font-size: 18px; opacity: .8; }
+  #reloadTip { font-size: 13px; color: #ffcf5a; opacity: 0; }
+  #waveInfo { left: 50%; top: 18px; transform: translateX(-50%); font-size: 16px; }
+  #killsInfo { right: 26px; top: 18px; font-size: 14px; }
+  #damageFlash { position: fixed; inset: 0; pointer-events: none; z-index: 9; opacity: 0;
+    background: radial-gradient(ellipse at center, transparent 55%, rgba(200,0,0,.75) 100%); }
+  #waveBanner { position: fixed; left: 0; right: 0; top: 26%; text-align: center; z-index: 12;
+    pointer-events: none; opacity: 0; transition: opacity .2s; }
+  #bannerText { font-size: 46px; font-weight: bold; color: #ffd97a; text-shadow: 0 2px 12px #000; letter-spacing: 6px; }
+
+  /* ---- 菜单 / 死亡 ---- */
+  .overlay { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 14px;
+    background: rgba(8,10,8,.82); color: #e8f0e8; text-align: center; }
+  .overlay h1 { font-size: 44px; letter-spacing: 4px; color: #ffd97a; }
+  .overlay .sub { opacity: .85; line-height: 1.9; font-size: 14px; }
+  .overlay button { margin-top: 8px; padding: 12px 46px; font-size: 18px; cursor: pointer;
+    background: #2e7d32; color: #fff; border: 1px solid #66bb6a; border-radius: 4px; }
+  .overlay button:hover { background: #388e3c; }
+  #credits { position: absolute; bottom: 14px; font-size: 11px; opacity: .55; line-height: 1.7; max-width: 80%; }
+  #death { display: none; }
+  #deathStats { font-size: 20px; color: #ffd97a; }
+  kbd { background: #222; border: 1px solid #555; border-radius: 3px; padding: 1px 6px; font-family: inherit; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<!-- HUD -->
+<div id="crosshair">
+  <div class="ch-line"></div><div class="ch-line"></div><div class="ch-line"></div><div class="ch-line"></div>
+</div>
+<div id="hitmark"></div>
+<div id="damageFlash"></div>
+<div id="waveBanner"><span id="bannerText"></span></div>
+<div id="hpbox" class="hudbox">
+  <div id="hpbarWrap"><div id="hpbar"></div><span id="hptext">100</span></div>
+</div>
+<div id="ammobox" class="hudbox">
+  <div id="wname">AK 步枪</div>
+  <div><span id="ammo">30</span> <span id="ammoReserve">/ 90</span></div>
+  <div id="reloadTip">换弹中…</div>
+</div>
+<div id="waveInfo" class="hudbox"></div>
+<div id="killsInfo" class="hudbox"></div>
+
+<!-- 主菜单 -->
+<div id="menu" class="overlay">
+  <h1>代号：靶场</h1>
+  <div class="sub">
+    <kbd>W A S D</kbd> 移动 · <kbd>Shift</kbd> 冲刺 · <kbd>空格</kbd> 跳跃 · <kbd>鼠标</kbd> 瞄准射击<br>
+    <kbd>R</kbd> 换弹 · <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> 步枪 / 霰弹枪 / 手枪 · <kbd>Q</kbd> 快速换枪 · <kbd>ESC</kbd> 暂停<br>
+    爆头双倍伤害，敌人一波比一波强 —— 活到最后。
+  </div>
+  <button id="startBtn">开始游戏</button>
+  <div id="credits">
+    枪声素材：Vincent Sevedge（_opencolloss / OpenGameArt_），CC BY 3.0 ·
+    贴图：Poly Haven（CC0）· 引擎：three.js r147（MIT）<br>
+    若直接双击打开本页面，部分贴图/音效会因浏览器 file:// 限制而使用程序化替代；用 start.bat 启动可获得完整素材。
+  </div>
+</div>
+
+<!-- 死亡界面 -->
+<div id="death" class="overlay">
+  <h1>阵 亡</h1>
+  <div id="deathStats"></div>
+  <button id="retryBtn">再来一局</button>
+</div>
+
+<script src="assets/vendor/three.min.js"></script>
+<script src="assets/vendor/Sky.js"></script>
+<script src="js/config.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/world.js"></script>
+<script src="js/player.js"></script>
+<script src="js/weapon.js"></script>
+<script src="js/enemies.js"></script>
+<script src="js/hud.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
