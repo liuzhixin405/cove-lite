@@ -99,15 +99,10 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           tag="$GITHUB_REF_NAME"
-          version="${tag#v}"
-          flags=()
-          # 0.x 版本标记为预发布，避免被当成稳定版推荐。
-          case "$version" in 0.*) flags+=(--prerelease) ;; esac
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" dist/* --clobber
           else
             gh release create "$tag" dist/* \
               --title "cove-lite $tag" \
-              --generate-notes \
-              "${flags[@]}"
+              --generate-notes
           fi
