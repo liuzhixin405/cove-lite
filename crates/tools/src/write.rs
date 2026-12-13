@@ -6,6 +6,7 @@ use cl_infra::ResolvedPath;
 
 use crate::{
     ChangeOptions, ToolContext, content_hash,
+    edit::model_text_to_lf,
     ledger::ReadLedger,
     line_count,
     result::{ErrorCode, ToolResult, git_internal, path_error},
@@ -87,8 +88,9 @@ pub fn plan_write(ctx: &ToolContext<'_>, args: &WriteArgs) -> Result<WritePlan, 
             "先写一个骨架（类型和函数签名），再用 edit 分段补充",
         ));
     }
-    let total_lines = line_count(&args.content);
-    let new_bytes = args.content.clone().into_bytes();
+    let content = with_consistent_line_endings(&args.content);
+    let total_lines = line_count(&content);
+    let new_bytes = content.into_bytes();
     let gitignored = crate::search::is_ignored(ctx.workspace.root(), resolved.abs());
     Ok(WritePlan {
         after_hash: content_hash(&new_bytes),
@@ -100,6 +102,21 @@ pub fn plan_write(ctx: &ToolContext<'_>, args: &WriteArgs) -> Result<WritePlan, 
         gitignored,
         options: args.options.clone(),
     })
+}
+
+/// `content` with one line ending throughout: CRLF when the model wrote any CRLF, LF
+/// otherwise. A stray `\r` (alone, or repeated before `\n`) becomes that line ending
+/// instead of an isolated CR in the new file.
+fn with_consistent_line_endings(content: &str) -> String {
+    if !content.contains('\r') {
+        return content.to_owned();
+    }
+    let lf = model_text_to_lf(content);
+    if content.contains("\r\n") {
+        lf.replace('\n', "\r\n")
+    } else {
+        lf
+    }
 }
 
 #[cfg(test)]
@@ -139,6 +156,18 @@ mod tests {
             ..Default::default()
         };
         assert!(plan_edit(&fx.ctx(), &ledger, &edit).is_ok());
+    }
+
+    #[test]
+    fn stray_carriage_returns_follow_the_content_line_ending() {
+        let fx = Fixture::new();
+        let crlf = plan_write(&fx.ctx(), &args("a.cs", "class A\r\n{\r\r\n}\r")).unwrap();
+        assert_eq!(crlf.new_bytes, b"class A\r\n{\r\n}\r\n");
+        assert_eq!(crlf.total_lines, 3);
+        let lf = plan_write(&fx.ctx(), &args("b.cs", "class B\n{\r}\n")).unwrap();
+        assert_eq!(lf.new_bytes, b"class B\n{\n}\n");
+        let clean = plan_write(&fx.ctx(), &args("c.cs", "class C\r\n{\r\n}\r\n")).unwrap();
+        assert_eq!(clean.new_bytes, b"class C\r\n{\r\n}\r\n");
     }
 
     #[test]

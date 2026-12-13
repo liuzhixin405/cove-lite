@@ -115,6 +115,33 @@ pub(crate) fn to_lf(text: &str) -> String {
     text.replace("\r\n", "\n")
 }
 
+/// Text the model wrote (new code, not the file body) in the LF view: every line ending
+/// becomes `\n`, including a stray `\r` (alone, or repeated before `\n`). Left in place,
+/// such a `\r` would be written into a CRLF file as an isolated CR, which compilers
+/// accept but which breaks line numbers and diffs.
+pub(crate) fn model_text_to_lf(text: &str) -> String {
+    if !text.contains('\r') {
+        return text.to_owned();
+    }
+    let mut result = String::with_capacity(text.len());
+    let mut characters = text.chars().peekable();
+    while let Some(character) = characters.next() {
+        if character != '\r' {
+            result.push(character);
+            continue;
+        }
+        // A run of `\r` with an optional `\n` right after it is one line ending.
+        while characters.peek() == Some(&'\r') {
+            characters.next();
+        }
+        if characters.peek() == Some(&'\n') {
+            characters.next();
+        }
+        result.push('\n');
+    }
+    result
+}
+
 /// The byte offset in `original` of byte `lf_pos` of `to_lf(original)`; a `\n` that was
 /// `\r\n` maps to its `\r`.
 fn lf_to_original(original: &[u8], lf_pos: usize) -> usize {
@@ -154,7 +181,7 @@ pub fn plan_edit(
     args: &EditArgs,
 ) -> Result<EditPlan, ToolResult> {
     let search = to_lf(&args.search);
-    let replace = to_lf(&args.replace);
+    let replace = model_text_to_lf(&args.replace);
     if search.is_empty() {
         return Err(ToolResult::rejected(
             ErrorCode::InvalidArgs,
@@ -439,7 +466,7 @@ pub fn plan_lines(
     let rel = loaded.rel.clone();
     let lf = to_lf(body);
     let total = line_count(&lf);
-    let text = to_lf(&args.text);
+    let text = model_text_to_lf(&args.text);
     let (first, last, insert) = match args.target {
         LineTarget::Replace { start, end } => (start, end, false),
         LineTarget::InsertAfter { after } => (after, after, true),
@@ -1146,6 +1173,47 @@ mod tests {
         assert_eq!(percent(1.0, &window, search), 99);
         assert_eq!(percent(1.0, &window, "  fn a() {\n      x();\n  }"), 100);
         assert_eq!(percent(0.716, &window, search), 71);
+    }
+
+    #[test]
+    fn stray_carriage_returns_in_new_text_do_not_reach_a_crlf_file() {
+        use LineTarget::InsertAfter;
+        // The model ended lines with `\r\r\n` and once with a lone `\r`: the CRLF file
+        // must get plain CRLF lines, never an isolated CR (demo card L-14).
+        let fx = Fixture::new();
+        fx.write("w.cs", "class A\r\n{\r\n    int x;\r\n}\r\n");
+        let mut ledger = ReadLedger::new();
+        read_all(&fx, &mut ledger, "w.cs");
+        let plan = plan_edit(
+            &fx.ctx(),
+            &ledger,
+            &args(
+                "w.cs",
+                "    int x;\n",
+                "    int x;\r\r\n    int y;\r    int z;\n",
+            ),
+        )
+        .unwrap();
+        assert_eq!(
+            String::from_utf8(plan.new_bytes.clone()).unwrap(),
+            "class A\r\n{\r\n    int x;\r\n    int y;\r\n    int z;\r\n}\r\n"
+        );
+        std::fs::write(plan.path.abs(), &plan.new_bytes).unwrap();
+        read_all(&fx, &mut ledger, "w.cs");
+        apply_lines(
+            &fx,
+            &mut ledger,
+            &lines(
+                "w.cs",
+                InsertAfter { after: 5 },
+                "    int w;\r\r\n    int v;",
+            ),
+        )
+        .unwrap();
+        assert_eq!(
+            fx.read("w.cs"),
+            b"class A\r\n{\r\n    int x;\r\n    int y;\r\n    int z;\r\n    int w;\r\n    int v;\r\n}\r\n"
+        );
     }
 
     #[test]

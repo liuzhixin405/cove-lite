@@ -2,7 +2,7 @@
 //!
 //! The program runs configured build/test commands as argv (never through a shell
 //! string) for step and overall verification (0003 §3.5/§3.6). From the output it
-//! extracts "file:line + message" for cargo, Go, pytest, tsc, or a generic `path:line`
+//! extracts "file:line + message" for cargo, Go, pytest, tsc, MSBuild, or a generic `path:line`
 //! fallback; deduplicated, at most 10 (5 when T < 24k), listed first, followed by the
 //! raw output cut by the shell rule.
 
@@ -331,6 +331,15 @@ static COLON: LazyLock<Regex> =
 static TSC_PAREN: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(&format!(r"^\s*({FILE})\((\d+),\d+\): (error TS\d+: .+)$")).unwrap()
 });
+/// MSBuild and the compilers it runs (`csc`, `vbc`, `fsc`):
+/// `file(line[,column[,end line,end column]]): error CODE: message [project]`.
+/// The project in brackets is left out of the message; warnings do not match.
+static MSBUILD: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(&format!(
+        r"^\s*({FILE})\((\d+)(?:,\d+){{0,3}}\): (error [A-Z]+\d+: .+?)(?: \[[^\[\]]+\])?$"
+    ))
+    .unwrap()
+});
 static TSC_DASH: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(&format!(r"^\s*({FILE}):(\d+):\d+ - (error TS\d+: .+)$")).unwrap());
 static PYTEST_FAILED: LazyLock<Regex> =
@@ -425,7 +434,11 @@ pub fn extract_errors(output: &str, max: usize) -> Vec<ExtractedError> {
             }
             continue;
         }
-        if let Some(caps) = TSC_PAREN.captures(line).or_else(|| TSC_DASH.captures(line)) {
+        if let Some(caps) = TSC_PAREN
+            .captures(line)
+            .or_else(|| TSC_DASH.captures(line))
+            .or_else(|| MSBUILD.captures(line))
+        {
             push(
                 &mut found,
                 ExtractedError {
@@ -582,6 +595,20 @@ mod tests {
         assert_eq!(
             rendered(generic),
             ["lib/util.rb:42: at lib/util.rb:42 in `call' | detail one | detail two"]
+        );
+    }
+
+    #[test]
+    fn msbuild_errors_are_parsed_and_the_project_suffix_dropped() {
+        // `dotnet build` prints each error twice (inline and in the summary) with the
+        // project in brackets; the category stays English when messages are localized.
+        let msbuild = "  AgentDemo.Core -> D:\\demo\\bin\\AgentDemo.Core.dll\r\nD:\\demo\\src\\Program.cs(12,5): error CS1002: ; expected [D:\\demo\\src\\App.csproj]\r\nD:\\demo\\src\\Program.cs(14,9): warning CS8602: Dereference of a possibly null reference. [D:\\demo\\src\\App.csproj]\r\nsrc\\Tool.cs(3,1,3,8): error CS0246: 未能找到类型或命名空间名“Foo” [D:\\demo\\src\\App.csproj]\r\n\r\nBuild FAILED.\r\n\r\nD:\\demo\\src\\Program.cs(12,5): error CS1002: ; expected [D:\\demo\\src\\App.csproj]\r\n";
+        assert_eq!(
+            rendered(msbuild),
+            [
+                "D:/demo/src/Program.cs:12: error CS1002: ; expected",
+                "src/Tool.cs:3: error CS0246: 未能找到类型或命名空间名“Foo”"
+            ]
         );
     }
 
