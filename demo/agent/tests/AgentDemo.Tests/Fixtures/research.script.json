@@ -1,6 +1,0 @@
-[
-  {"content": "{\"queries\": [\"标准商品 退款\", \"生鲜商品 退款\", \"定制商品 退款\"]}"},
-  {"content": "{\"gaps\": [], \"sufficient\": true}"},
-  {"content": "三篇文档的退款期限各不相同。\n\n- 标准商品 7 天内可退 [docs/refund-standard.md#0]\n- 生鲜商品只在 24 小时内可退 [docs/refund-fresh.md#0]\n- 定制商品不退 [docs/refund-custom.md#0]"},
-  {"content": "{\"approved\": true, \"issues\": [], \"reasoning\": \"三篇都引用了\"}"}
-]
