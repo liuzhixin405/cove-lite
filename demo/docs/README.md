@@ -1,6 +1,8 @@
 # AgentDemo 实施方案文档
 
-按《智能体设计模式》把 `demo/agent`（AgentDemo）扩展成覆盖全书模式的完整智能体。代码由本机小模型 cove-lite 实现，cove 负责设计、准备、审查和集成。
+按《智能体设计模式》把 AgentDemo 扩展成覆盖全书模式的完整智能体。代码由本机小模型 cove-lite 实现，cove 负责设计、准备、审查和集成。
+
+> 迁移说明（2026-12-14）：示例项目（AgentDemo）已从本仓库移到独立仓库 [`liuzhixin405/agent-csharp`](https://github.com/liuzhixin405/agent-csharp)。下文各文档里的 `agent/...` 指移动前的路径，对应 `agent-csharp` 仓库里的同名文件（`agent/X` → `X`）；历史命令和记录按当时的位置保留。
 
 | 编号 | 文档 | 内容 | 状态 |
 |---|---|---|---|

@@ -1,5 +1,7 @@
 # 0003 逐章模式映射：书中要点 → 落地模块 → 任务卡 → 验收
 
+> 迁移说明（2026-12-14）：示例项目已移到独立仓库 [`liuzhixin405/agent-csharp`](https://github.com/liuzhixin405/agent-csharp)。下文中的 `agent/...` 指该仓库中的对应路径（`agent/X` → `X`），历史命令和记录按当时的位置保留。
+
 - 状态：已实施（2026-12-13）
 - 日期：2026-12-11（创建）
 - 来源：`D:/pdf/agent/jsonl/智能体设计模式.sections.jsonl` 全文通读（页码为原书页码）
