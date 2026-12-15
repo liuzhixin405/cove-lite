@@ -78,7 +78,7 @@
 
 <!-- 主菜单 -->
 <div id="menu" class="overlay">
-  <h1>代号：靶场</h1>
+  <h1 id="menuTitle">代号：靶场</h1>
   <div class="sub">
     <kbd>W A S D</kbd> 移动 · <kbd>Shift</kbd> 冲刺 · <kbd>空格</kbd> 跳跃 · <kbd>鼠标</kbd> 瞄准射击<br>
     <kbd>R</kbd> 换弹 · <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> 步枪 / 霰弹枪 / 手枪 · <kbd>Q</kbd> 快速换枪 · <kbd>ESC</kbd> 暂停<br>
@@ -87,7 +87,7 @@
   <button id="startBtn">开始游戏</button>
   <div id="credits">
     枪声素材：Vincent Sevedge（_opencolloss / OpenGameArt_），CC BY 3.0 ·
-    贴图：Poly Haven（CC0）· 引擎：three.js r147（MIT）<br>
+    贴图：Poly Haven（CC0）· 人物模型：Soldier.glb（three.js 官方示例，Mugen87 优化，角色来自 Mixamo）· 引擎：three.js r147（MIT）<br>
     若直接双击打开本页面，部分贴图/音效会因浏览器 file:// 限制而使用程序化替代；用 start.bat 启动可获得完整素材。
   </div>
 </div>
@@ -100,6 +100,8 @@
 </div>
 
 <script src="assets/vendor/three.min.js"></script>
+<script src="assets/vendor/GLTFLoader.js"></script>
+<script src="assets/vendor/SkeletonUtils.js"></script>
 <script src="assets/vendor/Sky.js"></script>
 <script src="js/config.js"></script>
 <script src="js/audio.js"></script>
